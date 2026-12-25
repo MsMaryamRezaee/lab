@@ -4,21 +4,59 @@ import sitemap from '@astrojs/sitemap';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const violetNight = JSON.parse(
-  fs.readFileSync(
-    fileURLToPath(new URL('./src/styles/themes/violet-night.json', import.meta.url)),
-    'utf8',
-  ),
-);
+const violetNightPath = fileURLToPath(new URL('./src/styles/themes/violet-night.json', import.meta.url));
+const labPaperLightPath = fileURLToPath(new URL('./src/styles/themes/lab-paper-light.json', import.meta.url));
+const publicDirPath = fileURLToPath(new URL('./public', import.meta.url));
 
-const labPaperLight = JSON.parse(
-  fs.readFileSync(
-    fileURLToPath(new URL('./src/styles/themes/lab-paper-light.json', import.meta.url)),
-    'utf8',
-  ),
-);
+const violetNight = JSON.parse(fs.readFileSync(violetNightPath, 'utf8'));
+
+const labPaperLight = JSON.parse(fs.readFileSync(labPaperLightPath, 'utf8'));
+
+/**
+ * Restart Astro dev server when Shiki theme JSON files change
+ * (since they are loaded via fs.readFileSync at config evaluation time).
+ */
+function devWatchThemeFiles() {
+  return {
+    name: 'lab-watch-shiki-themes',
+    hooks: {
+      'astro:config:setup': ({ command, addWatchFile }) => {
+        if (command !== 'dev') return;
+        addWatchFile(violetNightPath);
+        addWatchFile(labPaperLightPath);
+      },
+    },
+  };
+}
+
+/**
+ * Trigger a full reload in dev when static assets under public/ change
+ * (Vite does not emit HMR reload events for public/ files by default).
+ */
+function vitePublicReload() {
+  return {
+    name: 'lab-public-reload',
+    apply: 'serve',
+    configureServer(server) {
+      const norm = (p) => {
+        const resolved = path.resolve(p);
+        return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+      };
+      const publicDirNorm = norm(publicDirPath) + path.sep;
+      const onPublicChange = (filePath) => {
+        if (norm(filePath).startsWith(publicDirNorm)) {
+          server.ws.send({ type: 'full-reload', path: '*' });
+        }
+      };
+      server.watcher.on('change', onPublicChange);
+      server.watcher.on('add', onPublicChange);
+      server.watcher.on('unlink', onPublicChange);
+    },
+  };
+}
 
 /**
  * Tiny remark plugin that converts ```mermaid code blocks into
@@ -142,7 +180,10 @@ export default defineConfig({
     host: '127.0.0.1',
     port: 4321,
   },
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx(), sitemap(), devWatchThemeFiles()],
+  vite: {
+    plugins: [vitePublicReload()],
+  },
   markdown: {
     remarkPlugins: [remarkMath, remarkMermaidShell],
     rehypePlugins: [rehypeKatex],
