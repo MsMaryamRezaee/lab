@@ -1,0 +1,434 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  title?: string;
+  defaultTemp?: number;
+  defaultBarrier?: number;
+  class?: string;
+}
+
+const {
+  title = 'Interactive Energy Landscape & Boltzmann Distribution',
+  defaultTemp = 0.85,
+  defaultBarrier = 1.35,
+  class: className,
+} = Astro.props;
+
+const initTemp = Math.min(3.0, Math.max(0.2, defaultTemp));
+const initBarrier = Math.min(2.5, Math.max(0.5, defaultBarrier));
+
+// Server-side initial curve calculation so first paint is complete with zero layout shift
+const SVG_W = 600;
+const SVG_H = 260;
+const PAD_L = 44;
+const PAD_R = 20;
+const PAD_T = 22;
+const PAD_B = 34;
+const PLOT_W = SVG_W - PAD_L - PAD_R;
+const PLOT_H = SVG_H - PAD_T - PAD_B;
+const X_MIN = -2.15;
+const X_MAX = 2.15;
+const STEPS = 120;
+const DX = (X_MAX - X_MIN) / STEPS;
+
+function computeState(tau: number, barrier: number) {
+  const xs: number[] = [];
+  const es: number[] = [];
+  let minE = Infinity;
+  let maxE = -Infinity;
+
+  for (let i = 0; i <= STEPS; i++) {
+    const x = X_MIN + i * DX;
+    const e = barrier * ((x * x - 1) ** 2 - 0.22 * x);
+    xs.push(x);
+    es.push(e);
+    if (e < minE) minE = e;
+    if (e > maxE) maxE = e;
+  }
+
+  // Numerically stable Gibbs weights
+  const rawW = es.map((e) => Math.exp(-(e - minE) / tau));
+  let z = 0;
+  for (let i = 0; i < STEPS; i++) {
+    z += 0.5 * (rawW[i] + rawW[i + 1]) * DX;
+  }
+  const ps = rawW.map((w) => w / (z || 1));
+
+  // Differential entropy H = -integral p(x) ln p(x) dx and right-well probability mass
+  let entropy = 0;
+  let rightMass = 0;
+  let maxP = 0;
+  for (let i = 0; i <= STEPS; i++) {
+    const p = ps[i];
+    if (p > maxP) maxP = p;
+    const weight = i === 0 || i === STEPS ? 0.5 * DX : DX;
+    if (p > 1e-12) {
+      entropy -= p * Math.log(p) * weight;
+    }
+    if (xs[i] >= 0) {
+      rightMass += p * weight;
+    }
+  }
+
+  // Map to SVG coordinates
+  const eFloor = -0.7;
+  const eCeil = 4.6;
+  const pCeil = Math.max(1.35, maxP * 1.12);
+
+  const mapX = (x: number) => PAD_L + ((x - X_MIN) / (X_MAX - X_MIN)) * PLOT_W;
+  const mapE = (e: number) => {
+    const clamped = Math.min(eCeil, Math.max(eFloor, e));
+    return PAD_T + PLOT_H - ((clamped - eFloor) / (eCeil - eFloor)) * PLOT_H;
+  };
+  const mapP = (p: number) => PAD_T + PLOT_H - (Math.min(pCeil, p) / pCeil) * (PLOT_H * 0.88);
+
+  const energyPoints = xs
+    .map((x, i) => `${i === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapE(es[i]).toFixed(1)}`)
+    .join(' ');
+
+  const probPoints = xs
+    .map((x, i) => `${i === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapP(ps[i]).toFixed(1)}`)
+    .join(' ');
+
+  const baseY = (PAD_T + PLOT_H).toFixed(1);
+  const probArea = `${probPoints} L${mapX(X_MAX).toFixed(1)},${baseY} L${mapX(X_MIN).toFixed(1)},${baseY} Z`;
+
+  const collapseRisk = tau <= 0.48 || rightMass >= 0.91 || entropy <= 0.45;
+  const diffuseState = !collapseRisk && (tau >= 2.15 || entropy >= 1.26);
+
+  const regime = collapseRisk
+    ? { id: 'collapse', label: 'Mode Collapse Risk' }
+    : diffuseState
+      ? { id: 'diffuse', label: 'High-Entropy Diffuse' }
+      : { id: 'balanced', label: 'Balanced Multimodal' };
+
+  return {
+    energyPath: energyPoints,
+    probPath: probPoints,
+    probArea,
+    entropy: Math.max(0, entropy).toFixed(2),
+    rightMassPct: Math.round(Math.min(1, Math.max(0, rightMass)) * 100),
+    regime,
+  };
+}
+
+const initial = computeState(initTemp, initBarrier);
+const demoId = `energy-demo-${Math.random().toString(36).slice(2, 8)}`;
+---
+
+<section
+  class:list={['energy-demo', 'surface-raised', className]}
+  aria-label={title}
+  data-energy-demo
+  data-default-temp={initTemp}
+  data-default-barrier={initBarrier}
+>
+  <header class="energy-demo__header">
+    <div class="energy-demo__title-group">
+      <span class="energy-demo__eyebrow">
+        <Icon name="sigma" size={14} />
+        <span>Interactive Lab Widget</span>
+      </span>
+      <h4 class="energy-demo__title">{title}</h4>
+    </div>
+    <span
+      class:list={['energy-demo__status', `energy-demo__status--${initial.regime.id}`]}
+      data-energy-status
+      aria-live="polite"
+    >
+      {initial.regime.label}
+    </span>
+  </header>
+
+  <div class="energy-demo__stage surface-recessed">
+    <svg
+      class="energy-demo__svg"
+      viewBox="0 0 600 260"
+      role="img"
+      aria-label="Double-well energy function E(x) and Boltzmann probability density p_tau(x)"
+    >
+      <!-- Subtle horizontal grid -->
+      <g class="energy-demo__grid" aria-hidden="true">
+        <line x1="44" y1="22" x2="580" y2="22" />
+        <line x1="44" y1="73" x2="580" y2="73" />
+        <line x1="44" y1="124" x2="580" y2="124" />
+        <line x1="44" y1="175" x2="580" y2="175" />
+        <line x1="44" y1="226" x2="580" y2="226" class="energy-demo__axis" />
+        <line x1="312" y1="22" x2="312" y2="226" class="energy-demo__centerline" />
+      </g>
+
+      <!-- Axis labels -->
+      <g class="energy-demo__labels" aria-hidden="true">
+        <text x="44" y="246">-2</text>
+        <text x="178" y="246" text-anchor="middle">-1 (shallow well)</text>
+        <text x="312" y="246" text-anchor="middle">0</text>
+        <text x="446" y="246" text-anchor="middle">+1 (deep well)</text>
+        <text x="580" y="246" text-anchor="end">+2</text>
+        <text x="14" y="128" transform="rotate(-90 14 128)" text-anchor="middle">
+          p(x) / E(x)
+        </text>
+      </g>
+
+      <!-- Boltzmann probability fill & curve -->
+      <path class="energy-demo__prob-area" d={initial.probArea} data-energy-prob-area />
+      <path class="energy-demo__prob-line" d={initial.probPath} data-energy-prob-line />
+
+      <!-- Energy landscape curve -->
+      <path class="energy-demo__curve" d={initial.energyPath} data-energy-curve />
+    </svg>
+
+    <div class="energy-demo__legend">
+      <span class="energy-demo__legend-item">
+        <span class="energy-demo__swatch energy-demo__swatch--prob" aria-hidden="true"></span>
+        <span>Gibbs density p<sub>&tau;</sub>(x) &prop; e<sup>&minus;E(x)/&tau;</sup></span>
+      </span>
+      <span class="energy-demo__legend-item">
+        <span class="energy-demo__swatch energy-demo__swatch--energy" aria-hidden="true"></span>
+        <span>Energy landscape E(x)</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="energy-demo__metrics">
+    <div class="energy-demo__metric surface-recessed">
+      <span class="energy-demo__metric-label">Temperature &tau;</span>
+      <span class="energy-demo__metric-val" data-energy-temp-readout>{initTemp.toFixed(2)}</span>
+    </div>
+    <div class="energy-demo__metric surface-recessed">
+      <span class="energy-demo__metric-label">Barrier b</span>
+      <span class="energy-demo__metric-val" data-energy-barrier-readout>{initBarrier.toFixed(2)}</span>
+    </div>
+    <div class="energy-demo__metric surface-recessed">
+      <span class="energy-demo__metric-label">Entropy H(p<sub>&tau;</sub>)</span>
+      <span class="energy-demo__metric-val">
+        <span data-energy-entropy>{initial.entropy}</span> nats
+      </span>
+    </div>
+    <div class="energy-demo__metric surface-recessed">
+      <span class="energy-demo__metric-label">Deep-Well Mass P(x&gt;0)</span>
+      <span class="energy-demo__metric-val">
+        <span data-energy-mass>{initial.rightMassPct}</span>%
+      </span>
+    </div>
+  </div>
+
+  <div class="energy-demo__controls">
+    <label class="energy-demo__slider-field" for={`${demoId}-temp`}>
+      <span class="energy-demo__slider-head">
+        <span>Temperature (&tau;)</span>
+        <span class="energy-demo__slider-hint">0.20 (sharp) &rarr; 3.00 (flat)</span>
+      </span>
+      <input
+        id={`${demoId}-temp`}
+        type="range"
+        min="0.2"
+        max="3.0"
+        step="0.05"
+        value={initTemp}
+        class="energy-demo__range"
+        data-energy-temp
+      />
+    </label>
+
+    <label class="energy-demo__slider-field" for={`${demoId}-barrier`}>
+      <span class="energy-demo__slider-head">
+        <span>Barrier Depth (b)</span>
+        <span class="energy-demo__slider-hint">0.50 (shallow) &rarr; 2.50 (steep)</span>
+      </span>
+      <input
+        id={`${demoId}-barrier`}
+        type="range"
+        min="0.5"
+        max="2.5"
+        step="0.05"
+        value={initBarrier}
+        class="energy-demo__range"
+        data-energy-barrier
+      />
+    </label>
+  </div>
+
+  <div class="energy-demo__presets" role="group" aria-label="Quick parameter presets">
+    <button
+      type="button"
+      class="btn-tactile btn-tactile--sm"
+      data-energy-preset
+      data-preset-temp="0.3"
+      data-preset-barrier="1.8"
+    >
+      Cold Anneal (&tau;=0.30)
+    </button>
+    <button
+      type="button"
+      class="btn-tactile btn-tactile--sm"
+      data-energy-preset
+      data-preset-temp="0.85"
+      data-preset-barrier="1.35"
+    >
+      Balanced (&tau;=0.85)
+    </button>
+    <button
+      type="button"
+      class="btn-tactile btn-tactile--sm"
+      data-energy-preset
+      data-preset-temp="2.5"
+      data-preset-barrier="0.9"
+    >
+      High Entropy (&tau;=2.50)
+    </button>
+  </div>
+</section>
+
+<script>
+  const SVG_W = 600;
+  const SVG_H = 260;
+  const PAD_L = 44;
+  const PAD_R = 20;
+  const PAD_T = 22;
+  const PAD_B = 34;
+  const PLOT_W = SVG_W - PAD_L - PAD_R;
+  const PLOT_H = SVG_H - PAD_T - PAD_B;
+  const X_MIN = -2.15;
+  const X_MAX = 2.15;
+  const STEPS = 120;
+  const DX = (X_MAX - X_MIN) / STEPS;
+
+  function renderEnergyDemo(root: HTMLElement): void {
+    const tempInput = root.querySelector<HTMLInputElement>('[data-energy-temp]');
+    const barrierInput = root.querySelector<HTMLInputElement>('[data-energy-barrier]');
+    const tempOut = root.querySelector<HTMLElement>('[data-energy-temp-readout]');
+    const barrierOut = root.querySelector<HTMLElement>('[data-energy-barrier-readout]');
+    const entropyOut = root.querySelector<HTMLElement>('[data-energy-entropy]');
+    const massOut = root.querySelector<HTMLElement>('[data-energy-mass]');
+    const statusEl = root.querySelector<HTMLElement>('[data-energy-status]');
+    const curvePath = root.querySelector<SVGPathElement>('[data-energy-curve]');
+    const probLine = root.querySelector<SVGPathElement>('[data-energy-prob-line]');
+    const probArea = root.querySelector<SVGPathElement>('[data-energy-prob-area]');
+
+    if (!tempInput || !barrierInput || !curvePath || !probLine || !probArea) return;
+
+    const tau = Math.min(3.0, Math.max(0.2, parseFloat(tempInput.value) || 0.85));
+    const barrier = Math.min(2.5, Math.max(0.5, parseFloat(barrierInput.value) || 1.35));
+
+    const xs: number[] = [];
+    const es: number[] = [];
+    let minE = Infinity;
+
+    for (let i = 0; i <= STEPS; i++) {
+      const x = X_MIN + i * DX;
+      const e = barrier * ((x * x - 1) ** 2 - 0.22 * x);
+      xs.push(x);
+      es.push(e);
+      if (e < minE) minE = e;
+    }
+
+    const rawW = es.map((e) => Math.exp(-(e - minE) / tau));
+    let z = 0;
+    for (let i = 0; i < STEPS; i++) {
+      z += 0.5 * (rawW[i] + rawW[i + 1]) * DX;
+    }
+    const ps = rawW.map((w) => w / (z || 1));
+
+    let entropy = 0;
+    let rightMass = 0;
+    let maxP = 0;
+    for (let i = 0; i <= STEPS; i++) {
+      const p = ps[i];
+      if (p > maxP) maxP = p;
+      const weight = i === 0 || i === STEPS ? 0.5 * DX : DX;
+      if (p > 1e-12) {
+        entropy -= p * Math.log(p) * weight;
+      }
+      if (xs[i] >= 0) {
+        rightMass += p * weight;
+      }
+    }
+
+    const eFloor = -0.7;
+    const eCeil = 4.6;
+    const pCeil = Math.max(1.35, maxP * 1.12);
+
+    const mapX = (x: number) => PAD_L + ((x - X_MIN) / (X_MAX - X_MIN)) * PLOT_W;
+    const mapE = (e: number) => {
+      const clamped = Math.min(eCeil, Math.max(eFloor, e));
+      return PAD_T + PLOT_H - ((clamped - eFloor) / (eCeil - eFloor)) * PLOT_H;
+    };
+    const mapP = (p: number) => PAD_T + PLOT_H - (Math.min(pCeil, p) / pCeil) * (PLOT_H * 0.88);
+
+    const eStr = xs
+      .map((x, i) => `${i === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapE(es[i]).toFixed(1)}`)
+      .join(' ');
+    const pStr = xs
+      .map((x, i) => `${i === 0 ? 'M' : 'L'}${mapX(x).toFixed(1)},${mapP(ps[i]).toFixed(1)}`)
+      .join(' ');
+    const baseY = (PAD_T + PLOT_H).toFixed(1);
+    const areaStr = `${pStr} L${mapX(X_MAX).toFixed(1)},${baseY} L${mapX(X_MIN).toFixed(1)},${baseY} Z`;
+
+    curvePath.setAttribute('d', eStr);
+    probLine.setAttribute('d', pStr);
+    probArea.setAttribute('d', areaStr);
+
+    if (tempOut) tempOut.textContent = tau.toFixed(2);
+    if (barrierOut) barrierOut.textContent = barrier.toFixed(2);
+    if (entropyOut) entropyOut.textContent = Math.max(0, entropy).toFixed(2);
+    if (massOut) massOut.textContent = String(Math.round(Math.min(1, Math.max(0, rightMass)) * 100));
+
+    if (statusEl) {
+      const collapseRisk = tau <= 0.48 || rightMass >= 0.91 || entropy <= 0.45;
+      const diffuseState = !collapseRisk && (tau >= 2.15 || entropy >= 1.26);
+
+      statusEl.classList.remove(
+        'energy-demo__status--collapse',
+        'energy-demo__status--balanced',
+        'energy-demo__status--diffuse',
+      );
+
+      if (collapseRisk) {
+        statusEl.classList.add('energy-demo__status--collapse');
+        statusEl.textContent = 'Mode Collapse Risk';
+      } else if (diffuseState) {
+        statusEl.classList.add('energy-demo__status--diffuse');
+        statusEl.textContent = 'High-Entropy Diffuse';
+      } else {
+        statusEl.classList.add('energy-demo__status--balanced');
+        statusEl.textContent = 'Balanced Multimodal';
+      }
+    }
+  }
+
+  function initEnergyDemos(): void {
+    document.querySelectorAll<HTMLElement>('[data-energy-demo]').forEach((root) => {
+      if (root.dataset.energyBound === 'true') return;
+      root.dataset.energyBound = 'true';
+
+      const tempInput = root.querySelector<HTMLInputElement>('[data-energy-temp]');
+      const barrierInput = root.querySelector<HTMLInputElement>('[data-energy-barrier]');
+
+      const update = () => renderEnergyDemo(root);
+      tempInput?.addEventListener('input', update);
+      barrierInput?.addEventListener('input', update);
+
+      const presetBtns = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-energy-preset]'));
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (tempInput && btn.dataset.presetTemp) tempInput.value = btn.dataset.presetTemp;
+          if (barrierInput && btn.dataset.presetBarrier) {
+            barrierInput.value = btn.dataset.presetBarrier;
+          }
+          presetBtns.forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', String(active));
+          });
+          update();
+        });
+      });
+
+      update();
+    });
+  }
+
+  initEnergyDemos();
+  document.addEventListener('astro:page-load', initEnergyDemos);
+</script>

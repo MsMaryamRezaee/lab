@@ -1,0 +1,63 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { SITE } from '@/config/site';
+
+const currentYear = new Date().getUTCFullYear();
+---
+
+<footer class="site-footer">
+  <div class="container">
+    <hr class="lab-divider footer-divider" />
+
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="/" class="footer-wordmark mono">
+          <img src="/favicon/logo.svg" alt="" width="20" height="20" class="brand-logo" />
+          <span>{SITE.wordmark}</span>
+        </a>
+        <p class="footer-tagline">{SITE.heroSubline}</p>
+
+        <nav class="footer-ecosystem" aria-label="Maryam Rezaee site ecosystem">
+          {SITE.ecosystem.map((site) => (
+            <a
+              href={site.current ? '/' : site.url}
+              target={site.current ? undefined : '_blank'}
+              rel={site.current ? undefined : 'noopener noreferrer'}
+              class:list={['footer-eco-pill', 'mono', site.current && 'is-current']}
+              title={site.tagline}
+            >
+              <span>{site.domain}</span>
+              {!site.current && <Icon name="arrow-up-right" size={12} />}
+            </a>
+          ))}
+        </nav>
+      </div>
+
+      <div class="footer-connect">
+        <p class="footer-connect__label mono">Connect &amp; subscribe</p>
+        <div class="footer-socials">
+          {SITE.socials.map((social) => {
+            const isExternal = social.href.startsWith('http');
+            return (
+              <a
+                href={social.href}
+                target={isExternal ? '_blank' : undefined}
+                rel={isExternal ? 'noopener noreferrer' : undefined}
+                class="btn-disc footer-social-btn"
+                aria-label={social.label}
+                title={social.label}
+              >
+                <Icon name={social.icon} size={16} />
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom mono">
+      <span>© {currentYear} {SITE.author.name}</span>
+      <span class="footer-colophon">{SITE.colophon}</span>
+    </div>
+  </div>
+</footer>

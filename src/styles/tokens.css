@@ -1,0 +1,404 @@
+/* ==========================================================================
+ * GLOBAL DESIGN TOKENS — SINGLE SOURCE OF TRUTH
+ * lab.maryamrezaee.me — "Precision Tactile Lab Instrument" (Hybrid Soft-2D)
+ *
+ * RULE: Every color, shadow, gradient, bevel, spacing, typography, radius,
+ * motion curve, and z-index used anywhere in the site MUST come from tokens
+ * defined in this file. No component, layout, page, or script may hardcode
+ * raw color values.
+ * ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Core Calibrated Monochrome Palette (Light: "Matte Lab Ceramic") ---- */
+  --bg-canvas: #eceef2;
+  --bg-surface: #eef0f4;
+  --bg-surface-flat: #f4f5f8;
+  --bg-surface-hover: #f3f4f8;
+  --bg-recessed: #e2e5ec;
+  --bg-elevated-glass: rgba(236, 238, 242, 0.84);
+  --bg-backdrop: rgba(18, 20, 28, 0.42);
+
+  /* ---- Subtle Machined Surface Gradients (±2.5% directional overhead light) ---- */
+  --bg-surface-grad: linear-gradient(145deg, #f5f6fa 0%, #e6e8ef 100%);
+  --bg-surface-hover-grad: linear-gradient(145deg, #f9fafc 0%, #e9ebf2 100%);
+  --bg-recessed-grad: linear-gradient(145deg, #dce0e8 0%, #eaecf2 100%);
+  --bg-accent-grad: linear-gradient(145deg, #f7cc2f 0%, #e0a704 100%);
+  --bg-accent-hover-grad: linear-gradient(145deg, #fbd74c 0%, #e8b00a 100%);
+
+  /* ---- Text Hierarchy ---- */
+  --text-primary: #17181f;
+  --text-secondary: #3b3d4a;
+  --text-muted: #5e6172;
+  --text-on-yellow: #17181f;
+  --text-on-violet: #ffffff;
+
+  /* ---- Brand Accents (Hero Yellow + Sibling Violet) ---- */
+  --accent-yellow: #eab308;
+  --accent-yellow-strong: #ca8a04;
+  --accent-yellow-text: #8a5b00; /* WCAG AA >= 4.5:1 on light surfaces */
+  --accent-yellow-soft: rgba(234, 179, 8, 0.16);
+  --accent-yellow-glow: rgba(234, 179, 8, 0.28);
+  --accent-yellow-border: rgba(176, 122, 0, 0.36);
+
+  --accent-violet: #6d4aff;
+  --accent-violet-strong: #5835eb;
+  --accent-violet-text: #5632e6; /* WCAG AA >= 4.5:1 on light surfaces */
+  --accent-violet-soft: rgba(109, 74, 255, 0.12);
+  --accent-violet-glow: rgba(109, 74, 255, 0.24);
+  --accent-violet-border: rgba(109, 74, 255, 0.32);
+
+  /* ---- Semantic Feedback Colors ---- */
+  --status-success: #15803d;
+  --status-success-soft: rgba(21, 128, 61, 0.12);
+  --status-warning: #b45309;
+  --status-warning-soft: rgba(180, 83, 9, 0.13);
+  --status-danger: #be123c;
+  --status-danger-soft: rgba(190, 18, 60, 0.11);
+
+  /* ---- Hairline Borders & Specular Edge Bevels ---- */
+  --border-subtle: rgba(23, 24, 31, 0.08);
+  --border-strong: rgba(23, 24, 31, 0.16);
+  --border-highlight: rgba(255, 255, 255, 0.92);
+  --bevel-light: rgba(255, 255, 255, 0.92);
+  --bevel-dark: rgba(145, 152, 172, 0.24);
+
+  /* ---- Proportional Precision Neumorphism Shadow Scale ----
+   * Tighter, cleaner radii proportional to element size — zero foggy halos. */
+  --shadow-light: rgba(255, 255, 255, 0.92);
+  --shadow-light-soft: rgba(255, 255, 255, 0.65);
+  --shadow-dark: rgba(166, 174, 192, 0.54);
+  --shadow-dark-deep: rgba(148, 157, 178, 0.52);
+  --shadow-contact: rgba(23, 24, 31, 0.055);
+  --shadow-ambient: rgba(23, 24, 31, 0.1);
+
+  /* Micro: tiny chips, kbd badges, count pills */
+  --neu-micro:
+    -1.5px -1.5px 3px var(--shadow-light),
+     1.5px  1.5px 3.5px var(--shadow-dark),
+     inset 1px 1px 0 var(--bevel-light);
+
+  /* XS: sliding rail capsules, compact icon discs, small triggers */
+  --neu-raised-xs:
+    -2px -2px 5px var(--shadow-light),
+     2px  2px 5.5px var(--shadow-dark),
+     0 1px 2px var(--shadow-contact),
+     inset 1px 1px 0 var(--bevel-light),
+     inset -1px -1px 0 var(--bevel-dark);
+
+  /* SM: standard buttons, interactive chips */
+  --neu-raised-sm:
+    -3px -3px 7px var(--shadow-light),
+     3px  3.5px 8px var(--shadow-dark),
+     0 1px 2.5px var(--shadow-contact),
+     inset 1px 1px 0 var(--bevel-light),
+     inset -1px -1px 0 var(--bevel-dark);
+
+  /* Default: cards (Lab Index, Featured Bento, Track/Series cards) */
+  --neu-raised:
+    -5px -5px 11px var(--shadow-light),
+     5px  6px 12px var(--shadow-dark),
+     0 2px 5px var(--shadow-contact),
+     inset 1px 1px 0 var(--bevel-light),
+     inset -1px -1px 0 var(--bevel-dark);
+
+  /* LG: card hover lift & floating dropdowns */
+  --neu-raised-lg:
+    -7px -7px 16px var(--shadow-light),
+     8px  9px 18px var(--shadow-dark),
+     0 12px 24px -8px var(--shadow-ambient),
+     inset 1px 1px 0 var(--bevel-light);
+
+  /* Recessed XS: slim troughs (nav bar, track filter rail, status pill, metrics) */
+  --neu-recessed-xs:
+    inset 2px 2px 4px var(--shadow-dark),
+    inset -2px -2px 4px var(--shadow-light),
+    inset 0 1px 1.5px var(--shadow-contact);
+
+  /* Recessed SM: search well, callouts, series list, provenance box */
+  --neu-recessed-sm:
+    inset 2.5px 2.5px 5.5px var(--shadow-dark),
+    inset -2.5px -2.5px 5.5px var(--shadow-light),
+    inset 0 1px 2px var(--shadow-contact);
+
+  /* Recessed Default: code blocks, math boxes, energy demo plot, empty state */
+  --neu-recessed:
+    inset 3.5px 3.5px 7.5px var(--shadow-dark),
+    inset -3.5px -3.5px 7.5px var(--shadow-light),
+    inset 0 1px 2.5px var(--shadow-contact);
+
+  /* Dual outer-lip + inner-carved track (theme switch) */
+  --neu-hybrid-track:
+    -3.5px -2.5px 7px var(--shadow-light),
+     3.5px  2.5px 8px var(--shadow-dark),
+     inset 2.5px 2.5px 4.5px var(--shadow-dark-deep),
+     inset -2.5px -2.5px 4.5px var(--shadow-light);
+
+  /* Tactile depressed keycap state */
+  --neu-pressed:
+    inset 2px 2px 5px var(--shadow-dark-deep),
+    inset -2px -2px 5px var(--shadow-light),
+     0.5px 0.5px 1.5px var(--shadow-light-soft);
+
+  /* Focused elevated input */
+  --neu-input-focus:
+    -3.5px -3.5px 9px var(--shadow-light),
+     3.5px  4px 10px var(--shadow-dark),
+     0 0 0 1.5px var(--accent-yellow-border);
+
+  /* Floating modal / overlay shadow over dark backdrop (no white outer halo) */
+  --shadow-modal:
+    0 24px 60px -12px rgba(15, 17, 26, 0.34),
+    0 8px 22px -6px rgba(15, 17, 26, 0.18),
+    inset 1px 1px 0 var(--bevel-light);
+
+  /* Hover rail ghost blob fill */
+  --rail-hover-bg: rgba(255, 255, 255, 0.58);
+  --rail-hover-border: rgba(23, 24, 31, 0.06);
+
+  /* Specular sheen sweep for accent buttons */
+  --sheen-light: rgba(255, 255, 255, 0.42);
+
+  /* ---- Scrollbar & Kinetic Trail Tokens ---- */
+  --scroll-rail-bg: var(--bg-recessed);
+  --scroll-thumb-bg: var(--accent-yellow);
+  --scroll-thumb-hover: var(--accent-yellow-strong);
+  --scroll-trail-start: var(--accent-violet);
+  --scroll-trail-end: var(--accent-yellow);
+  --scroll-comet-down: rgba(234, 179, 8, 0.58);
+  --scroll-comet-up: rgba(109, 74, 255, 0.52);
+  --scroll-tick-bg: rgba(23, 24, 31, 0.28);
+  --scroll-tick-active: var(--accent-yellow-strong);
+
+  /* ---- Track Semantic Colors ---- */
+  --track-research-fg: var(--accent-violet-text);
+  --track-research-bg: var(--accent-violet-soft);
+  --track-research-border: var(--accent-violet-border);
+
+  --track-guides-fg: var(--accent-yellow-text);
+  --track-guides-bg: var(--accent-yellow-soft);
+  --track-guides-border: var(--accent-yellow-border);
+
+  --track-builds-fg: var(--text-primary);
+  --track-builds-bg: linear-gradient(135deg, var(--accent-yellow-soft), var(--accent-violet-soft));
+  --track-builds-border: var(--border-strong);
+
+  --track-workflows-fg: var(--text-secondary);
+  --track-workflows-bg: var(--bg-recessed);
+  --track-workflows-border: var(--border-strong);
+
+  --track-snippets-fg: var(--text-muted);
+  --track-snippets-bg: transparent;
+  --track-snippets-border: var(--border-subtle);
+
+  /* ---- Focus Ring ---- */
+  --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent-yellow-strong);
+
+  /* ---- Typography Families ---- */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-serif: 'IBM Plex Serif', Georgia, Cambria, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-prose: var(--font-sans);
+
+  /* ---- Type Scale ---- */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-md: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: clamp(2rem, 4vw, 2.85rem);
+
+  /* ---- Radii ---- */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 9999px;
+
+  /* ---- Spacing & Layout ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --container-max: 1120px;
+  --prose-max: 70ch;
+  --header-height: 66px;
+
+  /* ---- Z-Index Layers ---- */
+  --z-base: 1;
+  --z-sticky: 40;
+  --z-dropdown: 60;
+  --z-scrollbar: 80;
+  --z-mobile-fab: 85;
+  --z-modal: 100;
+  --z-lightbox: 120;
+  --z-loader: 140;
+
+  /* ---- Elastic Spring Motion Curves ---- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-tactile: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --ease-elastic: cubic-bezier(0.85, 0.05, 0.18, 1.35);
+  --duration-fast: 150ms;
+  --duration-base: 260ms;
+  --duration-spring: 360ms;
+  --duration-slow: 420ms;
+  --duration-reveal: 480ms;
+}
+
+/* ==========================================================================
+ * DARK MODE — "Anodized Graphite Workbench"
+ * ========================================================================== */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #1c1d22;
+  --bg-surface: #202127;
+  --bg-surface-flat: #22232a;
+  --bg-surface-hover: #262830;
+  --bg-recessed: #15161b;
+  --bg-elevated-glass: rgba(28, 29, 34, 0.84);
+  --bg-backdrop: rgba(8, 9, 13, 0.72);
+
+  --bg-surface-grad: linear-gradient(145deg, #25262e 0%, #1a1b20 100%);
+  --bg-surface-hover-grad: linear-gradient(145deg, #2b2d36 0%, #1e2027 100%);
+  --bg-recessed-grad: linear-gradient(145deg, #131419 0%, #1b1c22 100%);
+  --bg-accent-grad: linear-gradient(145deg, #fde047 0%, #eab308 100%);
+  --bg-accent-hover-grad: linear-gradient(145deg, #fef08a 0%, #facc15 100%);
+
+  --text-primary: #ececf2;
+  --text-secondary: #bebeca;
+  --text-muted: #8b8da0;
+  --text-on-yellow: #14151a;
+  --text-on-violet: #14151a;
+
+  --accent-yellow: #facc15;
+  --accent-yellow-strong: #fde047;
+  --accent-yellow-text: #facc15;
+  --accent-yellow-soft: rgba(250, 204, 21, 0.14);
+  --accent-yellow-glow: rgba(250, 204, 21, 0.24);
+  --accent-yellow-border: rgba(250, 204, 21, 0.34);
+
+  --accent-violet: #a786fc;
+  --accent-violet-strong: #c4b5fd;
+  --accent-violet-text: #b79bff;
+  --accent-violet-soft: rgba(167, 134, 252, 0.14);
+  --accent-violet-glow: rgba(167, 134, 252, 0.24);
+  --accent-violet-border: rgba(167, 134, 252, 0.34);
+
+  --status-success: #4ade80;
+  --status-success-soft: rgba(74, 222, 128, 0.13);
+  --status-warning: #fbbf24;
+  --status-warning-soft: rgba(251, 191, 36, 0.13);
+  --status-danger: #fb7185;
+  --status-danger-soft: rgba(251, 113, 133, 0.13);
+
+  --border-subtle: rgba(255, 255, 255, 0.065);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --border-highlight: rgba(255, 255, 255, 0.09);
+  --bevel-light: rgba(255, 255, 255, 0.08);
+  --bevel-dark: rgba(0, 0, 0, 0.48);
+
+  --shadow-light: rgba(50, 52, 64, 0.65);
+  --shadow-light-soft: rgba(54, 57, 70, 0.38);
+  --shadow-dark: rgba(9, 10, 14, 0.8);
+  --shadow-dark-deep: rgba(5, 6, 9, 0.9);
+  --shadow-contact: rgba(0, 0, 0, 0.48);
+  --shadow-ambient: rgba(0, 0, 0, 0.62);
+
+  --neu-micro:
+    -1.5px -1.5px 3px var(--shadow-light),
+     1.5px  1.5px 4px var(--shadow-dark),
+     inset 1px 1px 0 var(--bevel-light);
+
+  --neu-raised-xs:
+    -2px -2px 5px var(--shadow-light),
+     2.5px 2.5px 6px var(--shadow-dark),
+     0 1px 2px var(--shadow-contact),
+     inset 1px 1px 0 var(--bevel-light),
+     inset -1px -1px 0 var(--bevel-dark);
+
+  --neu-raised-sm:
+    -3px -3px 7px var(--shadow-light),
+     3.5px 4px 9px var(--shadow-dark),
+     0 1px 3px var(--shadow-contact),
+     inset 1px 1px 0 var(--bevel-light),
+     inset -1px -1px 0 var(--bevel-dark);
+
+  --neu-raised:
+    -4.5px -4.5px 10px var(--shadow-light),
+     5.5px  6.5px 13px var(--shadow-dark),
+     0 2px 6px var(--shadow-contact),
+     inset 1px 1px 0 var(--bevel-light),
+     inset -1px -1px 0 var(--bevel-dark);
+
+  --neu-raised-lg:
+    -6px -6px 14px var(--shadow-light),
+     8px  10px 20px var(--shadow-dark-deep),
+     0 14px 28px -8px var(--shadow-ambient),
+     inset 1px 1px 0 var(--bevel-light);
+
+  --neu-recessed-xs:
+    inset 2px 2px 4.5px var(--shadow-dark-deep),
+    inset -1.5px -1.5px 4px var(--shadow-light-soft),
+    inset 0 1px 1.5px var(--shadow-contact);
+
+  --neu-recessed-sm:
+    inset 2.5px 2.5px 5.5px var(--shadow-dark-deep),
+    inset -2px -2px 5px var(--shadow-light-soft),
+    inset 0 1px 2px var(--shadow-contact);
+
+  --neu-recessed:
+    inset 3.5px 3.5px 8px var(--shadow-dark-deep),
+    inset -3px -3px 6.5px var(--shadow-light-soft),
+    inset 0 1px 2.5px var(--shadow-contact);
+
+  --neu-hybrid-track:
+    -3.5px -2.5px 7px var(--shadow-light-soft),
+     3.5px  3px 9px var(--shadow-dark-deep),
+     inset 2.5px 2.5px 5px var(--shadow-dark-deep),
+     inset -2.5px -2.5px 5px var(--shadow-light-soft);
+
+  --neu-pressed:
+    inset 2.5px 2.5px 5.5px var(--shadow-dark-deep),
+    inset -2px -2px 5px var(--shadow-light-soft),
+     0.5px 0.5px 1.5px var(--shadow-light-soft);
+
+  --neu-input-focus:
+    -3.5px -3.5px 9px var(--shadow-light-soft),
+     4px  4.5px 11px var(--shadow-dark-deep),
+     0 0 0 1.5px var(--accent-yellow-border);
+
+  --shadow-modal:
+    0 28px 70px -12px rgba(0, 0, 0, 0.78),
+    0 10px 26px -6px rgba(0, 0, 0, 0.56),
+    inset 1px 1px 0 var(--bevel-light);
+
+  --rail-hover-bg: rgba(255, 255, 255, 0.055);
+  --rail-hover-border: rgba(255, 255, 255, 0.08);
+  --sheen-light: rgba(255, 255, 255, 0.34);
+
+  --scroll-comet-down: rgba(250, 204, 21, 0.62);
+  --scroll-comet-up: rgba(167, 134, 252, 0.6);
+  --scroll-tick-bg: rgba(255, 255, 255, 0.25);
+  --scroll-tick-active: var(--accent-yellow);
+
+  --focus-ring: 0 0 0 2px var(--bg-canvas), 0 0 0 4px var(--accent-yellow);
+}
+
+/* Reader font toggle state */
+[data-reader-font='serif'] {
+  --font-prose: var(--font-serif);
+}

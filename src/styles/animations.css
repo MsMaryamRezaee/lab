@@ -1,0 +1,259 @@
+/* ==========================================================================
+ * GLOBAL ELASTIC MOTION, PAGE TRANSITIONS & KINETIC MICRO-ANIMATIONS
+ * Crisp spring physics shared across every page, rail, card, and overlay.
+ * 100% token-driven — respects prefers-reduced-motion automatically.
+ * ========================================================================== */
+
+/* ---- Top Route Navigation Beam ---- */
+.lab-route-loader {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: var(--z-loader);
+  pointer-events: none;
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: left center;
+  background: linear-gradient(
+    90deg,
+    var(--accent-violet) 0%,
+    var(--accent-yellow) 65%,
+    var(--accent-yellow-strong) 100%
+  );
+  box-shadow: 0 0 10px var(--accent-yellow-glow);
+  transition:
+    transform 280ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+}
+
+.lab-route-loader.is-loading {
+  opacity: 1;
+  transform: scaleX(0.76);
+}
+
+.lab-route-loader.is-completing {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 240ms var(--ease-out) 90ms;
+}
+
+/* ---- Astro View Transitions (Snappy Spring Page Glide) ---- */
+@keyframes lab-page-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.99);
+  }
+}
+
+@keyframes lab-page-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+::view-transition-old(lab-main) {
+  animation: lab-page-out 160ms var(--ease-out) both;
+}
+
+::view-transition-new(lab-main) {
+  animation: lab-page-in 360ms var(--ease-spring) both;
+}
+
+::view-transition-old(lab-header),
+::view-transition-new(lab-header) {
+  animation: none;
+}
+
+/* ---- Progressive Crisp Spring Scroll-Reveal (Zero Muddy Blur) ---- */
+html.has-motion [data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0) scale(0.978);
+  transition:
+    opacity 360ms var(--ease-out),
+    transform 480ms var(--ease-spring);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+html.has-motion [data-reveal='scale'] {
+  transform: translate3d(0, 14px, 0) scale(0.955);
+}
+
+html.has-motion [data-reveal='fade'] {
+  transform: translate3d(0, 10px, 0);
+}
+
+html.has-motion [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  will-change: auto;
+}
+
+/* ---- Elastic Filter Re-Entry Pop ---- */
+@keyframes lab-filter-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.is-filter-entering {
+  animation: lab-filter-pop 340ms var(--ease-spring) both;
+  animation-delay: var(--filter-delay, 0ms);
+}
+
+/* ---- Ambient Live Status Pulse ---- */
+@keyframes lab-status-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px var(--accent-yellow-soft);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--accent-violet-soft);
+    transform: scale(1.1);
+  }
+}
+
+.status-dot--live {
+  animation: lab-status-pulse 2.6s var(--ease-out) infinite;
+}
+
+/* ---- Elastic Overlay / Modal / Dropdown / Drawer Entrances ---- */
+@keyframes lab-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes lab-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -16px, 0) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lab-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0) scale(0.93);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lab-drawer-in {
+  from {
+    opacity: 0;
+    transform: translate3d(36px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes lab-sheet-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 34px, 0) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes lab-accordion-body-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0) scaleY(0.96);
+    transform-origin: top;
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scaleY(1);
+    transform-origin: top;
+  }
+}
+
+.search-modal:not([hidden]) .search-modal__backdrop,
+.mobile-drawer:not([hidden]) .mobile-drawer__backdrop,
+.lab-toc-sheet:not([hidden]) .lab-toc-sheet__backdrop,
+.lab-lightbox:not([hidden]) {
+  animation: lab-backdrop-in 180ms var(--ease-out) both;
+}
+
+.search-modal:not([hidden]) .search-modal__dialog,
+.lab-lightbox:not([hidden]) .lab-lightbox__dialog {
+  animation: lab-modal-in 320ms var(--ease-spring) both;
+}
+
+.ecosystem-dropdown:not([hidden]) {
+  transform-origin: top left;
+  animation: lab-dropdown-in 280ms var(--ease-tactile) both;
+}
+
+.mobile-drawer:not([hidden]) .mobile-drawer__panel {
+  animation: lab-drawer-in 300ms var(--ease-spring) both;
+}
+
+.lab-toc-sheet:not([hidden]) .lab-toc-sheet__panel {
+  animation: lab-sheet-up 320ms var(--ease-spring) both;
+}
+
+.lab-accordion[open] .lab-accordion__body,
+.series-nav__details[open] .series-nav__body,
+.bibtex-card[open] .bibtex-card__body {
+  animation: lab-accordion-body-in 280ms var(--ease-spring) both;
+}
+
+/* ---- Reduced Motion Safety ---- */
+@media (prefers-reduced-motion: reduce) {
+  html.has-motion [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .status-dot--live,
+  .is-filter-entering {
+    animation: none !important;
+  }
+
+  .elastic-rail__hover,
+  .elastic-rail__active {
+    transition: none !important;
+  }
+
+  ::view-transition-old(lab-main),
+  ::view-transition-new(lab-main) {
+    animation: none !important;
+  }
+}

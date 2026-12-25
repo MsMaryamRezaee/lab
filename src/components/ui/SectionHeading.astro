@@ -1,0 +1,47 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  index?: string;
+  title: string;
+  subtitle?: string;
+  actionLabel?: string;
+  actionHref?: string;
+  id?: string;
+  scrollSection?: string;
+  class?: string;
+}
+
+const {
+  index,
+  title,
+  subtitle,
+  actionLabel,
+  actionHref,
+  id,
+  scrollSection,
+  class: className,
+} = Astro.props;
+---
+
+<header
+  id={id}
+  data-scroll-section={scrollSection}
+  data-reveal="fade"
+  class:list={['section-heading', className]}
+>
+  <div class="section-heading__left">
+    <div class="section-heading__title-row">
+      {index && <span class="section-heading__index">{index}</span>}
+      <h2 class="section-heading__title">{title}</h2>
+    </div>
+    {subtitle && <p class="section-heading__subtitle">{subtitle}</p>}
+  </div>
+
+  {actionLabel && actionHref && (
+    <a href={actionHref} class="section-heading__action btn-tactile btn-tactile--ghost btn-tactile--sm">
+      <span>{actionLabel}</span>
+      <Icon name="arrow-right" size={14} />
+    </a>
+  )}
+</header>

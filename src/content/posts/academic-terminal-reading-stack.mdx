@@ -1,0 +1,129 @@
+---
+title: "My Zero-Friction Academic Terminal & Paper-Reading Stack"
+description: "The four tools, three tiny shell aliases, and one clean prompt config that keep my PDFs, BibTeX keys, LaTeX drafts, and experiment notes talking to each other."
+pubDate: 2026-12-18
+track: "workflows"
+tags: ["workflows", "cli", "latex", "tools"]
+featured: true
+featuredOrder: 3
+maturity: "field-tested"
+labId: "WKF-012"
+---
+
+import { Callout, ResourceCard, Accordion, Sidenote } from '@/components/mdx';
+
+Every researcher eventually builds a Rube Goldberg machine for managing papers. Mine used to involve 47 open browser tabs, three folders named `final_v2_REALLY_FINAL`, and a haunted `.bib` file whose citation keys followed four incompatible naming conventions.
+
+Over the last two years I stripped the whole thing down to **plain files on disk**, **deterministic citation keys**, and **fast keyboard-driven tools** that still work flawlessly on airplane Wi-Fi.
+
+<Callout type="tldr" title="The 30-second version">
+  **Zotero + Better BibTeX** is the single source of truth for references; **Obsidian** holds linked Markdown reading notes; **Typst** handles fast drafts, slides, and lab reports (with **TeX Live** kept strictly for conference templates); and a trimmed-down **Starship + tmux** shell glues scripts and git repos together.
+</Callout>
+
+## The Four Pillars
+
+Each tool below earns its spot by doing one job cleanly and exporting plain text so nothing gets trapped in a proprietary database.<Sidenote id="sn-plaintext" label="1">My rule of thumb for academic tooling: if a tool disappears five years from now, will my notes and citations still open in a dumb text editor? If the answer is no, it does not get to hold thesis data.</Sidenote>
+
+<ResourceCard
+  title="Zotero + Better BibTeX"
+  url="https://www.zotero.org/"
+  description="Reference manager paired with Better BibTeX to auto-export a live, deterministic library.bib file whenever I save a new arXiv paper."
+  category="Citations"
+  verdict="Non-negotiable backbone"
+/>
+
+<ResourceCard
+  title="Typst"
+  url="https://typst.app/"
+  description="Modern markup-based typesetting engine with instant millisecond previews, sane scripting, and crisp math—like LaTeX after a good night's sleep."
+  category="Typesetting"
+  verdict="Daily driver for notes & slides"
+/>
+
+<ResourceCard
+  title="Obsidian"
+  url="https://obsidian.md/"
+  description="Local-first Markdown vault where every paper gets a one-page synthesis note keyed by its exact BibTeX citekey (e.g., @lecun2006tutorial)."
+  category="Knowledge Base"
+  verdict="Zero lock-in, blazing fast search"
+/>
+
+<ResourceCard
+  title="TeX Live + latexmk"
+  url="https://tug.org/texlive/"
+  description="Local LaTeX toolchain for IEEE, NeurIPS, and ICML camera-ready submissions—compiled automatically on save without fighting browser lag."
+  category="Publishing"
+  verdict="Reliable when venues require .tex"
+/>
+
+## Automating the Boring Gluing
+
+The single biggest quality-of-life upgrade in this workflow is never manually renaming a downloaded PDF again. One tiny shell function searches my synced `library.bib` with `fzf`, copies the exact `\cite{...}` key to the clipboard, or opens the matching Markdown synthesis note straight from the terminal.
+
+```bash title="lab-paper-helpers.sh"
+# Fuzzy-search citation keys from Better BibTeX auto-export
+bibfind() {
+  local key
+  key=$(rg '^@[a-zA-Z]+\{([^,]+),' -or '$1' ~/Research/library.bib | fzf --height=40% --border)
+  [ -n "$key" ] && printf '%s' "$key" | pbcopy && echo "Copied citekey: @$key"
+}
+
+# Watch a Typst report or LaTeX paper cleanly from one command
+paperwatch() {
+  if [[ "$1" == *.typ ]]; then
+    typst watch "$1"
+  else
+    latexmk -pdf -pvc -interaction=nonstopmode "$1"
+  fi
+}
+```
+
+<Callout type="tip" title="Keep one global symlinked library.bib">
+  Point Better BibTeX's automatic background export to `~/Research/library.bib` and symlink it into every active paper repository. You fix a typo in an author's name once and every draft updates automatically.
+</Callout>
+
+## A Quiet, Informative Terminal Prompt
+
+When you are hopping between local Python virtualenvs, remote SLURM nodes, and three paper branches, your prompt should tell you **where you are** and **which environment is active** in under 80 milliseconds—without turning your terminal into an airport departure board.<Sidenote id="sn-prompt" label="2">Disable git status scanning inside massive dataset directories (or use Starship's timeout guard) so `cd` never hangs for half a second.</Sidenote>
+
+<Accordion title="Full ~/.config/starship.toml snippet" badge="Config">
+
+```toml title="~/.config/starship.toml"
+add_newline = true
+command_timeout = 350
+
+format = """
+$directory\
+$git_branch\
+$git_status\
+$python\
+$cmd_duration\
+$line_break\
+$character"""
+
+[directory]
+truncation_length = 3
+truncate_to_repo = true
+
+[git_branch]
+symbol = "git:"
+format = "[$symbol$branch]($style) "
+
+[python]
+symbol = "py:"
+format = "[${symbol}${pyenv_prefix}(${version} )(\\($virtualenv\\) )]($style)"
+
+[cmd_duration]
+min_time = 2000
+format = "took [$duration]($style) "
+
+[character]
+success_symbol = "[❯](bold yellow)"
+error_symbol = "[❯](bold red)"
+```
+
+</Accordion>
+
+## What I Deliberately Left Out
+
+Notice what is **not** in this stack: no complicated spaced-repetition sync scripts, no 14-plugin browser highlighter pipelines, and no daily dashboard that takes twenty minutes to fill out before real work starts. If a workflow needs maintenance every Monday morning, it is a hobby—not a tool.

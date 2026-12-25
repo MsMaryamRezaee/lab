@@ -1,0 +1,40 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { TrackId } from '@/config/tracks';
+
+export type BadgeVariant = 'default' | 'track' | 'yellow' | 'violet' | 'lab-id' | 'tag' | 'kbd';
+
+export interface Props extends Omit<HTMLAttributes<'span'>, 'class'> {
+  variant?: BadgeVariant;
+  track?: TrackId;
+  href?: string;
+  class?: string;
+}
+
+const { variant = 'default', track, href, class: className, ...rest } = Astro.props;
+
+const variantClass =
+  variant === 'track' && track
+    ? `badge--track-${track}`
+    : variant !== 'default' && variant !== 'track'
+      ? `badge--${variant}`
+      : undefined;
+
+const classes = ['badge', variantClass, className];
+---
+
+{
+  href ? (
+    <a href={href} class:list={classes} {...(rest as Record<string, unknown>)}>
+      <slot />
+    </a>
+  ) : variant === 'kbd' ? (
+    <kbd class:list={classes} {...rest}>
+      <slot />
+    </kbd>
+  ) : (
+    <span class:list={classes} {...rest}>
+      <slot />
+    </span>
+  )
+}

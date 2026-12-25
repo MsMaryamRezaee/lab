@@ -1,0 +1,499 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Button from '@/components/ui/Button.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import PostCard from '@/components/ui/PostCard.astro';
+import TrackFilterBar from '@/components/ui/TrackFilterBar.astro';
+import SeriesStrip from '@/components/ui/SeriesStrip.astro';
+import EmptyState from '@/components/ui/EmptyState.astro';
+import { SITE } from '@/config/site';
+import { TRACK_LIST } from '@/config/tracks';
+import {
+  getPublishedPosts,
+  getFeaturedPosts,
+  getTrackCounts,
+  getAllSeries,
+} from '@/utils/posts';
+import { formatDateMono } from '@/utils/format';
+
+const posts = await getPublishedPosts();
+const featuredPosts = await getFeaturedPosts(3);
+const displayFeatured = featuredPosts.length > 0 ? featuredPosts : posts.slice(0, 3);
+const heroPost = displayFeatured[0];
+const secondaryFeatured = displayFeatured.slice(1, 3);
+
+const counts = await getTrackCounts();
+const seriesList = await getAllSeries();
+const activeTrackCount = Object.values(counts).filter((count) => count > 0).length;
+const latestDate = posts[0]?.data.pubDate;
+---
+
+<BaseLayout
+  description={SITE.description}
+  ogImage="/og/default.png"
+  pageType="website"
+>
+  <div class="container home-stack">
+    <!-- Section 1: Compact Lab Hero -->
+    <section class="lab-hero" id="top" data-scroll-section="Top">
+      <div class="lab-hero__copy" data-reveal="fade">
+        <div class="lab-status-pill surface-recessed surface-recessed--tight">
+          <span class="status-dot status-dot--dual status-dot--live" aria-hidden="true"></span>
+          <span class="lab-status-pill__label mono">{SITE.labStatus.label}:</span>
+          <span class="lab-status-pill__text">{SITE.labStatus.text}</span>
+        </div>
+
+        <h1 class="lab-hero__title">{SITE.heroTagline}</h1>
+        <p class="lab-hero__subline">{SITE.heroSubline}</p>
+
+        <div class="lab-hero__tracks" aria-label="Quick jump to tracks">
+          {
+            TRACK_LIST.map((track) => (
+              <Badge variant="track" track={track.id} href={`/tracks/${track.id}`}>
+                <Icon name={track.icon} size={13} />
+                <span>{track.label}</span>
+                <span class="track-pill-count">{counts[track.id]}</span>
+              </Badge>
+            ))
+          }
+        </div>
+      </div>
+
+      <Surface as="aside" variant="raised" padding="md" class="lab-index-card surface-spotlight" data-reveal="scale">
+        <div class="lab-index-card__header">
+          <span class="mono lab-index-card__eyebrow">LAB INDEX // {SITE.shortWordmark}</span>
+          <Badge variant="yellow">OPEN BENCH</Badge>
+        </div>
+
+        <dl class="lab-index-grid">
+          <div class="lab-metric surface-recessed surface-recessed--tight">
+            <dt class="mono">Published Logs</dt>
+            <dd class="mono" data-count-up={posts.length} data-count-pad="2">
+              {String(posts.length).padStart(2, '0')}
+            </dd>
+          </div>
+          <div class="lab-metric surface-recessed surface-recessed--tight">
+            <dt class="mono">Active Tracks</dt>
+            <dd class="mono">
+              <span data-count-up={activeTrackCount}>{activeTrackCount}</span>
+              <span class="lab-metric__sub">/{TRACK_LIST.length}</span>
+            </dd>
+          </div>
+          <div class="lab-metric surface-recessed surface-recessed--tight">
+            <dt class="mono">Active Series</dt>
+            <dd class="mono" data-count-up={seriesList.length} data-count-pad="2">
+              {String(seriesList.length).padStart(2, '0')}
+            </dd>
+          </div>
+          <div class="lab-metric surface-recessed surface-recessed--tight">
+            <dt class="mono">Latest Entry</dt>
+            <dd class="mono lab-metric__date">
+              {latestDate ? formatDateMono(latestDate) : '—'}
+            </dd>
+          </div>
+        </dl>
+
+        <div class="lab-index-card__actions">
+          <Button href="/posts" variant="accent" size="sm">Browse Archive →</Button>
+          <Button href="/rss.xml" variant="recessed" size="sm">
+            <Icon name="rss" size={14} />
+            <span>RSS</span>
+          </Button>
+        </div>
+      </Surface>
+    </section>
+
+    <hr class="lab-divider" />
+
+    <!-- Section 2: Featured Bento Grid -->
+    {
+      heroPost && (
+        <section class="home-section" aria-labelledby="featured">
+          <SectionHeading
+            index="01"
+            title="Featured from the Bench"
+            subtitle="Pinned research dissections, hardware tinkering, and well-worn workflows."
+            actionLabel="All posts"
+            actionHref="/posts"
+            id="featured"
+            scrollSection="Featured"
+          />
+
+          <div class="featured-bento" data-stagger="75">
+            <div class="featured-bento__hero">
+              <PostCard post={heroPost} variant="hero" />
+            </div>
+            {secondaryFeatured.length > 0 && (
+              <div class="featured-bento__side">
+                {secondaryFeatured.map((post) => (
+                  <PostCard post={post} variant="bento" />
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )
+    }
+
+    <!-- Section 3: Tracks Overview -->
+    <section class="home-section" aria-labelledby="tracks">
+      <SectionHeading
+        index="02"
+        title="Lab Tracks"
+        subtitle="Five tidy shelves separating rigorous math notes from late-night builds."
+        actionLabel="Explore tracks"
+        actionHref="/tracks"
+        id="tracks"
+        scrollSection="Tracks"
+      />
+
+      <div class="tracks-mini-grid" data-stagger="55">
+        {
+          TRACK_LIST.map((track) => (
+            <a href={`/tracks/${track.id}`} class="track-mini-link" data-reveal>
+              <Surface variant="raised" interactive={true} padding="md" class="track-mini-card surface-spotlight">
+                <div class="track-mini-card__top">
+                  <Badge variant="track" track={track.id}>
+                    <Icon name={track.icon} size={13} />
+                    <span>{track.label}</span>
+                  </Badge>
+                  <span class="mono track-mini-card__count">
+                    {counts[track.id]} {counts[track.id] === 1 ? 'log' : 'logs'}
+                  </span>
+                </div>
+                <p class="track-mini-card__subtitle mono">{track.subtitle}</p>
+                <p class="track-mini-card__desc">{track.description}</p>
+              </Surface>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Section 4: Latest Posts with Live Track Filter -->
+    <section class="home-section" aria-labelledby="latest">
+      <SectionHeading
+        index="03"
+        title="Latest Lab Logs"
+        subtitle="Filter chronologically by track without leaving the page."
+        actionLabel="Full archive"
+        actionHref="/posts"
+        id="latest"
+        scrollSection="Latest"
+      />
+
+      <div class="home-filter-wrap">
+        <TrackFilterBar
+          counts={counts}
+          totalCount={posts.length}
+          activeTrack="all"
+          mode="client"
+          targetSelector="#home-post-feed"
+        />
+      </div>
+
+      <div id="home-post-feed" class="post-feed" data-stagger="50">
+        {posts.map((post) => <PostCard post={post} variant="row" />)}
+
+        <div class="filter-empty-slot" data-filter-empty hidden>
+          <EmptyState
+            title="This shelf is still warming up"
+            message="No logs have been published in this track yet — grab a coffee or peek at another corner of the lab."
+            actionLabel="Browse all tracks"
+            actionHref="/tracks"
+          />
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Multi-Part Series -->
+    <section class="home-section" aria-labelledby="series">
+      <SectionHeading
+        index="04"
+        title="Multi-Part Series"
+        subtitle="Ordered notebooks for topics that refused to fit in a single sitting."
+        actionLabel="All series"
+        actionHref="/series"
+        id="series"
+        scrollSection="Series"
+      />
+
+      {
+        seriesList.length > 0 ? (
+          <SeriesStrip seriesList={seriesList} />
+        ) : (
+          <EmptyState
+            title="No multi-part series yet"
+            message="Longer arcs will appear here as related notes connect."
+            actionLabel="Read latest posts"
+            actionHref="/posts"
+          />
+        )
+      }
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .home-stack {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  /* ---- Hero ---- */
+  .lab-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+    gap: var(--space-8);
+    align-items: center;
+    padding-top: var(--space-4);
+  }
+
+  .lab-hero__copy {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .lab-status-pill {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    width: fit-content;
+    max-width: 100%;
+    padding: 0.45rem 0.9rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-xs);
+    line-height: 1.4;
+  }
+
+  .lab-status-pill__label {
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .lab-status-pill__text {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .lab-hero__title {
+    font-size: var(--text-3xl);
+    line-height: 1.12;
+    letter-spacing: -0.03em;
+    max-width: 22ch;
+  }
+
+  .lab-hero__subline {
+    margin: 0;
+    font-size: var(--text-md);
+    color: var(--text-secondary);
+    max-width: 54ch;
+    line-height: 1.65;
+  }
+
+  .lab-hero__tracks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+  }
+
+  .track-pill-count {
+    opacity: 0.72;
+    margin-left: 0.15rem;
+  }
+
+  /* ---- Lab Index Card ---- */
+  .lab-index-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .lab-index-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+
+  .lab-index-card__eyebrow {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+
+  .lab-index-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+  }
+
+  .lab-metric {
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    transition:
+      border-color var(--duration-fast) var(--ease-out),
+      transform 280ms var(--ease-tactile);
+  }
+
+  .lab-metric:hover {
+    border-color: var(--accent-yellow-border);
+    transform: translateY(-1px);
+  }
+
+  .lab-metric dt {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .lab-metric dd {
+    margin: 0;
+    font-size: var(--text-xl);
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.15;
+  }
+
+  .lab-metric__sub {
+    font-size: var(--text-sm);
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+
+  .lab-metric dd.lab-metric__date {
+    font-size: clamp(0.86rem, 2.8vw, 1.05rem);
+    padding-top: 0.32rem;
+    white-space: nowrap;
+  }
+
+  .lab-index-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding-top: var(--space-1);
+  }
+
+  /* ---- Sections ---- */
+  .home-section {
+    margin-top: var(--space-12);
+  }
+
+  /* ---- Featured Bento ---- */
+  .featured-bento {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: stretch;
+  }
+
+  .featured-bento__hero {
+    display: flex;
+  }
+
+  .featured-bento__hero > :global(*) {
+    width: 100%;
+  }
+
+  .featured-bento__side {
+    display: grid;
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+
+  /* ---- Track Mini Cards ---- */
+  .tracks-mini-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--space-4);
+  }
+
+  @media (min-width: 1060px) {
+    .tracks-mini-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+
+    .track-mini-card {
+      padding: var(--space-4);
+    }
+  }
+
+  .track-mini-link {
+    display: flex;
+    text-decoration: none;
+  }
+
+  .track-mini-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .track-mini-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .track-mini-card__count {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .track-mini-card__subtitle {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs);
+    color: var(--text-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .track-mini-card__desc {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  /* ---- Latest Feed ---- */
+  .home-filter-wrap {
+    margin-bottom: var(--space-5);
+  }
+
+  .post-feed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .filter-empty-slot[hidden] {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .lab-hero {
+      grid-template-columns: 1fr;
+    }
+
+    .featured-bento {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

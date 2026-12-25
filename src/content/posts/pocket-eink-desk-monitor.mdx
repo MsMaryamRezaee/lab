@@ -1,0 +1,115 @@
+---
+title: "Building a Pocket E-Ink Desk Monitor That Only Blinks When Something Matters"
+description: "From a tangle of DuPont jumper wires on a breadboard to a quiet ESP32-C3 + 2.13-inch e-paper desk widget showing GPU queues, paper timers, and coffee breaks."
+pubDate: 2026-08-22
+track: "builds"
+tags: ["hardware", "esp32", "e-ink", "embedded"]
+featured: true
+featuredOrder: 2
+maturity: "lab-note"
+labId: "BLD-007"
+---
+
+import { Callout, CompareSlider, Figure, Sidenote } from '@/components/mdx';
+
+My desk did not need another glowing RGB screen screaming Slack badges at me from across the room. What I actually wanted was a quiet, paper-like slip of glass sitting under my monitor that whispers three things: whether my remote GPU job is still alive, how many minutes remain in a deep-work block, and the local air quality before I open a window.
+
+Enter an **ESP32-C3 SuperMini**, a **2.13-inch monochrome e-paper display**, and two weekends of stubbornness.<Sidenote id="sn-epaper" label="1">E-paper draws zero milliwatts while holding a static frame. If your firmware sleeps deeply between five-minute polls, a tiny 600 mAh LiPo cell lasts weeks instead of hours.</Sidenote>
+
+<Callout type="hardware" title="Bill of Materials (under $18 total)">
+  ESP32-C3 SuperMini (~$3.50), Waveshare 2.13" V4 SPI e-Paper module (~$11), tactile side button for manual refresh, 600 mAh LiPo battery with JST connector, and a matte 3D-printed 25° desk stand.
+</Callout>
+
+## From Breadboard Chaos to Rev 2
+
+Revision 1 lived on a half-size solderless breadboard held together by optimism and eight rainbow DuPont wires. Every time I bumped my keyboard, the SPI `BUSY` line floated high and the screen froze mid-refresh like an abstract modern art piece.
+
+Drag the divider below to compare the messy Rev 1 breadboard layout against the compact Rev 2 board and clean status dashboard:
+
+<CompareSlider
+  beforeSrc="/images/eink-v1.svg"
+  afterSrc="/images/eink-v2.svg"
+  beforeLabel="Rev 1 · Breadboard"
+  afterLabel="Rev 2 · Clean PCB"
+  alt="Comparison between Rev 1 breadboard prototype and Rev 2 clean PCB e-ink desk monitor"
+/>
+
+## Hardware Architecture & Pinout
+
+The data flow is intentionally boring—no MQTT brokers, no heavyweight TLS frameworks, just a single compact JSON endpoint polled over Wi-Fi right before the ESP32-C3 drops back into deep sleep.
+
+```mermaid
+flowchart LR
+  API["Tiny Lab Telemetry JSON"] -- "HTTPS Poll every 5m" --> ESP["ESP32-C3 SuperMini"]
+  Btn["Side Tactile Button"] -- "GPIO Wakeup" --> ESP
+  ESP -- "SPI 4MHz + Partial Refresh" --> EPD["2.13in E-Paper Panel"]
+  Bat["600mAh LiPo + ADC Divider"] --> ESP
+```
+
+Keeping all SPI pins clustered on one side of the ESP32-C3 made routing the Rev 2 perfboard (and later KiCad carrier) drastically cleaner:
+
+| E-Paper Pin | Function | ESP32-C3 GPIO | Notes |
+| :--- | :--- | :--- | :--- |
+| `VCC` | 3.3V Logic Power | `3V3` | Never feed 5V directly to bare panels |
+| `GND` | Ground | `GND` | Common reference with battery ADC |
+| `DIN` | SPI MOSI | `GPIO6` | Hardware FSPI data out |
+| `CLK` | SPI SCK | `GPIO4` | 4 MHz clock is rock solid |
+| `CS` | Chip Select | `GPIO7` | Active low |
+| `DC` | Data / Command | `GPIO2` | Toggles register vs. framebuffer bytes |
+| `RST` | Hardware Reset | `GPIO3` | 10 ms low pulse on cold wake |
+| `BUSY` | Panel Busy Flag | `GPIO10` | Poll before issuing deep-sleep command |
+
+<Figure
+  src="/images/eink-v2.svg"
+  alt="Rev 2 E-Ink desk telemetry layout"
+  caption="Rev 2 telemetry layout: top status rail for GPU node & battery voltage, oversized tabular clock/timer in the center, and a compact footer ticker."
+/>
+
+## The Partial Refresh Trick (Without Ghosting Everything)
+
+Full e-paper refreshes flash black-white-black for ~2 seconds—distracting if it happens every minute right beneath your line of sight. The trick is running **partial refreshes** for up to 12 consecutive wakes and keeping a persistent counter in RTC memory so the panel performs one clean full-flash scrub every hour.<Sidenote id="sn-rtc" label="2">RTC slow memory survives ESP32 deep sleep, which means we do not wear out flash storage just to remember how many partial updates happened since noon.</Sidenote>
+
+```python title="epd_refresh.py" {9,10}
+import machine
+import struct
+
+RTC_MEM = machine.RTC()
+FULL_REFRESH_EVERY = 12
+
+def draw_telemetry(epd, payload):
+    raw = RTC_MEM.memory()
+    partial_count = struct.unpack("I", raw)[0] if len(raw) == 4 else 0
+    needs_full = (partial_count % FULL_REFRESH_EVERY) == 0
+
+    epd.init(full=needs_full)
+    epd.clear_buffer()
+    epd.text(f"GPU: {payload['gpu_util']:>3}%  TEMP {payload['temp']}C", 8, 8)
+    epd.text(f"RUN: {payload['job_name'][:18]}", 8, 30)
+    epd.text(f"FOCUS {payload['timer']}   BAT {payload['vbat']:.2f}V", 8, 92)
+    epd.display(partial=not needs_full)
+    epd.sleep()
+
+    RTC_MEM.memory(struct.pack("I", (partial_count + 1) % 10000))
+```
+
+And if you prefer bare C++ / Arduino-ESP32 for shaving another 180 ms off Wi-Fi association time, pinning static IP + BSSID turns each wake cycle into a sub-second blip:
+
+```cpp title="wake_budget.cpp"
+#include <esp_sleep.h>
+
+constexpr uint64_t SLEEP_US = 5ULL * 60ULL * 1000000ULL;
+
+void enter_quiet_sleep() {
+  esp_sleep_enable_timer_wakeup(SLEEP_US);
+  esp_deep_sleep_enable_gpio_wakeup(1ULL << 1, ESP_GPIO_WAKEUP_GPIO_LOW);
+  esp_deep_sleep_start();
+}
+```
+
+<Callout type="tip" title="Always put the e-paper controller to sleep before the MCU">
+  Leaving the display's internal boost converter awake after `epd.display()` quietly drains ~3 mA even while the ESP32 is in deep sleep—and can slowly degrade panel contrast over months. Calling `epd.sleep()` first dropped my standby draw from 3.1 mA down to **42 µA**.
+</Callout>
+
+## Bench Notes for Rev 3
+
+Right now the Rev 2 gadget sits happily beside my keyboard and has gone 19 days on a single charge. For Rev 3, I want to add a tiny rotary encoder on the right edge so clicking it flips between **GPU telemetry**, **Pomodoro focus mode**, and a **daily verse / quote** pulled from my personal archive.

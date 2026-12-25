@@ -1,0 +1,37 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  src: string;
+  alt: string;
+  caption?: string;
+  zoomable?: boolean;
+  class?: string;
+}
+
+const { src, alt, caption, zoomable = true, class: className } = Astro.props;
+---
+
+<figure class:list={['lab-figure', zoomable && 'lab-figure--zoomable', className]}>
+  <div class="lab-figure__frame surface-recessed">
+    {zoomable ? (
+      <button
+        type="button"
+        class="lab-figure__trigger"
+        data-lightbox-src={src}
+        data-lightbox-alt={alt}
+        data-lightbox-caption={caption ?? ''}
+        aria-label={`Inspect image: ${alt}`}
+      >
+        <img src={src} alt={alt} loading="lazy" decoding="async" class="lab-figure__img" />
+        <span class="lab-figure__zoom-pill" aria-hidden="true">
+          <Icon name="expand" size={13} />
+          <span>Inspect</span>
+        </span>
+      </button>
+    ) : (
+      <img src={src} alt={alt} loading="lazy" decoding="async" class="lab-figure__img" />
+    )}
+  </div>
+  {caption && <figcaption class="lab-figure__caption">{caption}</figcaption>}
+</figure>

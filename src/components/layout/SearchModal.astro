@@ -1,0 +1,58 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+---
+
+<div
+  id="search-modal"
+  class="search-modal"
+  data-search-modal
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="search-modal-title"
+  hidden
+>
+  <div class="search-modal__backdrop" data-close-search></div>
+
+  <div class="search-modal__dialog surface-raised">
+    <h2 id="search-modal-title" class="sr-only">Search Maryam Lab</h2>
+
+    <div class="search-modal__header">
+      <div class="search-modal__input-shell surface-recessed">
+        <Icon name="search" size={17} class="search-modal__icon" />
+        <input
+          type="search"
+          class="search-modal__input"
+          data-search-input
+          placeholder="Search notes, math, code, tags…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Search lab posts"
+        />
+        <button
+          type="button"
+          class="search-modal__close btn-tactile btn-tactile--ghost btn-tactile--sm"
+          data-close-search
+          aria-label="Close search"
+        >
+          <Badge variant="kbd">ESC</Badge>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-modal__status mono" data-search-status aria-live="polite">
+      Type to search across all lab notes, guides, builds &amp; snippets.
+    </div>
+
+    <div class="search-modal__results" data-search-results role="listbox" aria-label="Search results"></div>
+
+    <div class="search-modal__footer mono">
+      <div class="search-modal__hints">
+        <span><Badge variant="kbd">↑↓</Badge> navigate</span>
+        <span><Badge variant="kbd">↵</Badge> open</span>
+        <span><Badge variant="kbd">esc</Badge> close</span>
+      </div>
+      <span class="search-modal__engine">Offline Pagefind</span>
+    </div>
+  </div>
+</div>

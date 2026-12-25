@@ -1,0 +1,329 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import ThemeToggle from '@/components/ui/ThemeToggle.astro';
+import { SITE } from '@/config/site';
+
+const pathname = Astro.url.pathname;
+
+function isNavActive(href: string): boolean {
+  const normalized = href.replace(/\/$/, '');
+  const current = pathname.replace(/\/$/, '');
+  return current === normalized || current.startsWith(`${normalized}/`);
+}
+---
+
+<header class="site-header" data-site-header transition:name="lab-header">
+  <div class="container header-inner">
+    <div class="brand-cluster">
+      <a href="/" class="brand-link" aria-label={`${SITE.title} home`}>
+        <img
+          src="/favicon/logo.svg"
+          alt=""
+          width="24"
+          height="24"
+          class="brand-logo"
+        />
+        <span class="brand-wordmark mono">{SITE.wordmark}</span>
+      </a>
+
+      <div class="ecosystem-menu" data-ecosystem-menu>
+        <button
+          type="button"
+          class="ecosystem-trigger"
+          data-ecosystem-trigger
+          aria-expanded="false"
+          aria-haspopup="true"
+          aria-controls="ecosystem-dropdown"
+          title="Switch site in the maryamrezaee.me ecosystem"
+        >
+          <span class="sr-only">Switch site</span>
+          <Icon name="chevron-down" size={14} />
+        </button>
+
+        <div
+          id="ecosystem-dropdown"
+          class="ecosystem-dropdown surface-raised"
+          data-ecosystem-dropdown
+          role="menu"
+          hidden
+        >
+          <div class="ecosystem-dropdown__header mono">
+            <span>maryamrezaee.me ecosystem</span>
+          </div>
+          <ul class="ecosystem-list">
+            {SITE.ecosystem.map((site) => (
+              <li>
+                <a
+                  href={site.current ? '/' : site.url}
+                  target={site.current ? undefined : '_blank'}
+                  rel={site.current ? undefined : 'noopener noreferrer'}
+                  role="menuitem"
+                  class:list={['ecosystem-item', site.current && 'is-current']}
+                >
+                  <div class="ecosystem-item__top">
+                    <span class="ecosystem-item__domain mono">{site.domain}</span>
+                    {site.current ? (
+                      <Badge variant="yellow">current</Badge>
+                    ) : (
+                      <Icon name="arrow-up-right" size={14} class="ecosystem-item__ext" />
+                    )}
+                  </div>
+                  <span class="ecosystem-item__tagline">{site.tagline}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <nav
+      class="site-nav elastic-rail"
+      data-elastic-rail="primary-nav"
+      aria-label="Primary navigation"
+    >
+      {SITE.nav.map((item) => {
+        const active = isNavActive(item.href);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={['nav-link', 'elastic-rail__item', active && 'is-active']}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="search-trigger btn-tactile btn-tactile--recessed btn-tactile--sm"
+        data-open-search
+        aria-label="Search posts (Command K)"
+      >
+        <Icon name="search" size={14} />
+        <span class="search-trigger__label">Search</span>
+        <Badge variant="kbd" class="search-trigger__kbd">⌘K</Badge>
+      </button>
+
+      <ThemeToggle />
+
+      <a
+        href="/rss.xml"
+        class="btn-disc btn-disc--sm header-icon-btn"
+        aria-label="RSS Feed"
+        title="Subscribe via RSS"
+      >
+        <Icon name="rss" size={15} />
+      </a>
+
+      <button
+        type="button"
+        class="btn-disc btn-disc--sm mobile-menu-btn"
+        data-mobile-menu-open
+        aria-label="Open navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav-drawer"
+      >
+        <Icon name="menu" size={15} />
+      </button>
+    </div>
+  </div>
+</header>
+
+<div id="mobile-nav-drawer" class="mobile-drawer" data-mobile-drawer hidden>
+  <div class="mobile-drawer__backdrop" data-mobile-menu-close></div>
+  <div
+    class="mobile-drawer__panel surface-raised"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Navigation menu"
+  >
+    <div class="mobile-drawer__header">
+      <a href="/" class="brand-link">
+        <img src="/favicon/logo.svg" alt="" width="22" height="22" class="brand-logo" />
+        <span class="brand-wordmark mono">{SITE.shortWordmark}</span>
+      </a>
+      <button
+        type="button"
+        class="btn-disc btn-disc--sm"
+        data-mobile-menu-close
+        aria-label="Close navigation menu"
+      >
+        <Icon name="close" size={15} />
+      </button>
+    </div>
+
+    <div class="mobile-drawer__search">
+      <button
+        type="button"
+        class="btn-tactile btn-tactile--recessed mobile-drawer__search-btn"
+        data-open-search
+        data-mobile-menu-close
+      >
+        <Icon name="search" size={15} />
+        <span>Search archive…</span>
+        <Badge variant="kbd">⌘K</Badge>
+      </button>
+    </div>
+
+    <nav class="mobile-drawer__nav" aria-label="Mobile navigation">
+      {SITE.nav.map((item) => {
+        const active = isNavActive(item.href);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={['mobile-drawer__link', active && 'is-active']}
+          >
+            <span>{item.label}</span>
+            <Icon name="chevron-right" size={15} />
+          </a>
+        );
+      })}
+    </nav>
+
+    <div class="mobile-drawer__ecosystem">
+      <p class="mobile-drawer__section-label mono">Ecosystem</p>
+      <ul class="mobile-drawer__eco-list">
+        {SITE.ecosystem.map((site) => (
+          <li>
+            <a
+              href={site.current ? '/' : site.url}
+              target={site.current ? undefined : '_blank'}
+              rel={site.current ? undefined : 'noopener noreferrer'}
+              class:list={['mobile-drawer__eco-link', site.current && 'is-current']}
+            >
+              <span class="mono">{site.domain}</span>
+              {site.current ? (
+                <Badge variant="yellow">here</Badge>
+              ) : (
+                <Icon name="arrow-up-right" size={14} />
+              )}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  let headerGlobalsBound = false;
+
+  function closeOpenHeaderOverlays(): void {
+    const ecoMenu = document.querySelector<HTMLElement>('[data-ecosystem-menu]');
+    const ecoTrigger = ecoMenu?.querySelector<HTMLButtonElement>('[data-ecosystem-trigger]');
+    const ecoDropdown = ecoMenu?.querySelector<HTMLElement>('[data-ecosystem-dropdown]');
+    if (ecoMenu && ecoTrigger && ecoDropdown && !ecoDropdown.hidden) {
+      ecoTrigger.setAttribute('aria-expanded', 'false');
+      ecoDropdown.hidden = true;
+      ecoMenu.classList.remove('is-open');
+    }
+
+    const openBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-open]');
+    const drawer = document.querySelector<HTMLElement>('[data-mobile-drawer]');
+    if (drawer && !drawer.hidden) {
+      drawer.hidden = true;
+      openBtn?.setAttribute('aria-expanded', 'false');
+      document.documentElement.classList.remove('has-drawer-open');
+    }
+  }
+
+  function bindHeaderGlobals(): void {
+    if (headerGlobalsBound) return;
+    headerGlobalsBound = true;
+
+    document.addEventListener('click', (event) => {
+      const ecoMenu = document.querySelector<HTMLElement>('[data-ecosystem-menu]');
+      const ecoTrigger = ecoMenu?.querySelector<HTMLButtonElement>('[data-ecosystem-trigger]');
+      const ecoDropdown = ecoMenu?.querySelector<HTMLElement>('[data-ecosystem-dropdown]');
+      if (ecoMenu && ecoTrigger && ecoDropdown && !ecoDropdown.hidden) {
+        if (!ecoMenu.contains(event.target as Node)) {
+          ecoTrigger.setAttribute('aria-expanded', 'false');
+          ecoDropdown.hidden = true;
+          ecoMenu.classList.remove('is-open');
+        }
+      }
+    });
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const ecoMenu = document.querySelector<HTMLElement>('[data-ecosystem-menu]');
+      const ecoTrigger = ecoMenu?.querySelector<HTMLButtonElement>('[data-ecosystem-trigger]');
+      const ecoDropdown = ecoMenu?.querySelector<HTMLElement>('[data-ecosystem-dropdown]');
+      if (ecoMenu && ecoTrigger && ecoDropdown && ecoTrigger.getAttribute('aria-expanded') === 'true') {
+        ecoTrigger.setAttribute('aria-expanded', 'false');
+        ecoDropdown.hidden = true;
+        ecoMenu.classList.remove('is-open');
+        ecoTrigger.focus();
+      }
+
+      const openBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-open]');
+      const drawer = document.querySelector<HTMLElement>('[data-mobile-drawer]');
+      if (openBtn && drawer && !drawer.hidden) {
+        drawer.hidden = true;
+        openBtn.setAttribute('aria-expanded', 'false');
+        document.documentElement.classList.remove('has-drawer-open');
+        openBtn.focus();
+      }
+    });
+
+    document.addEventListener('astro:before-preparation', closeOpenHeaderOverlays);
+  }
+
+  function initHeaderInteractions(): void {
+    bindHeaderGlobals();
+
+    const ecoMenu = document.querySelector<HTMLElement>('[data-ecosystem-menu]');
+    const ecoTrigger = ecoMenu?.querySelector<HTMLButtonElement>('[data-ecosystem-trigger]');
+    const ecoDropdown = ecoMenu?.querySelector<HTMLElement>('[data-ecosystem-dropdown]');
+
+    if (ecoTrigger && ecoDropdown && ecoMenu && ecoMenu.dataset.bound !== 'true') {
+      ecoMenu.dataset.bound = 'true';
+      ecoTrigger.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const isOpen = ecoTrigger.getAttribute('aria-expanded') === 'true';
+        ecoTrigger.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        ecoDropdown.hidden = isOpen;
+        ecoMenu.classList.toggle('is-open', !isOpen);
+      });
+    }
+
+    const openBtn = document.querySelector<HTMLButtonElement>('[data-mobile-menu-open]');
+    const drawer = document.querySelector<HTMLElement>('[data-mobile-drawer]');
+
+    function setDrawerOpen(open: boolean): void {
+      if (!openBtn || !drawer) return;
+      drawer.hidden = !open;
+      openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      document.documentElement.classList.toggle('has-drawer-open', open);
+      if (!open) {
+        openBtn.focus();
+      }
+    }
+
+    if (openBtn && drawer && drawer.dataset.bound !== 'true') {
+      drawer.dataset.bound = 'true';
+
+      openBtn.addEventListener('click', () => {
+        setDrawerOpen(true);
+      });
+
+      drawer.querySelectorAll<HTMLElement>('[data-mobile-menu-close]').forEach((el) => {
+        el.addEventListener('click', () => setDrawerOpen(false));
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initHeaderInteractions);
+  } else {
+    initHeaderInteractions();
+  }
+
+  document.addEventListener('astro:page-load', initHeaderInteractions);
+</script>

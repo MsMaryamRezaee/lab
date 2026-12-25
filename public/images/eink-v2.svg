@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-label="Rev 2 clean PCB and e-ink desk telemetry monitor layout">
+  <defs>
+    <pattern id="grid-v2" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#22222d" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="accent-bar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#a786fc"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Workbench Surface -->
+  <rect width="960" height="540" fill="#141419"/>
+  <rect width="960" height="540" fill="url(#grid-v2)"/>
+
+  <!-- Header label -->
+  <text x="48" y="54" fill="#e8e8ee" font-family="monospace" font-size="14" letter-spacing="2">REV 02 // CUSTOM CARRIER PCB + 25° MATTE DESK ENCLOSURE</text>
+  <text x="912" y="54" text-anchor="end" fill="#4ade80" font-family="monospace" font-size="13">STANDBY: 42 uA · 19 DAYS / CHARGE</text>
+
+  <!-- Clean Desk Enclosure Outer Shell -->
+  <rect x="136" y="96" width="688" height="366" rx="26" fill="#1c1c24" stroke="#363646" stroke-width="2.5"/>
+  <!-- Accent hairline strip on top of enclosure -->
+  <rect x="164" y="96" width="632" height="4" rx="2" fill="url(#accent-bar)"/>
+
+  <!-- Tactile Side Button -->
+  <rect x="824" y="176" width="12" height="62" rx="5" fill="#facc15"/>
+  <text x="846" y="211" fill="#facc15" font-family="monospace" font-size="11">WAKE</text>
+
+  <!-- Recessed Display Bezel -->
+  <rect x="172" y="130" width="616" height="298" rx="14" fill="#101016" stroke="#2b2b38" stroke-width="2"/>
+
+  <!-- Crisp 2.13" E-Paper Screen -->
+  <rect x="192" y="148" width="576" height="262" rx="6" fill="#f2f1ed" stroke="#18181d" stroke-width="2"/>
+
+  <!-- Top Telemetry Rail -->
+  <rect x="192" y="148" width="576" height="44" rx="6" fill="#18181d"/>
+  <rect x="192" y="180" width="576" height="12" fill="#18181d"/>
+  <circle cx="218" cy="170" r="5" fill="#facc15"/>
+  <text x="234" y="175" fill="#f2f1ed" font-family="monospace" font-size="14" font-weight="700">NODE: A100-LAB02 · 84% UTIL · 66°C</text>
+  <text x="748" y="175" text-anchor="end" fill="#facc15" font-family="monospace" font-size="14" font-weight="700">4.08V [||||]</text>
+
+  <!-- Main Center Focus / Clock Block -->
+  <text x="220" y="232" fill="#646473" font-family="monospace" font-size="13" letter-spacing="1.5">DEEP WORK BLOCK · EBM-PROBE-V3</text>
+  <text x="218" y="312" fill="#18181d" font-family="monospace" font-size="74" font-weight="700" letter-spacing="-2">42:00</text>
+
+  <!-- Right Mini Telemetry Panel -->
+  <rect x="524" y="216" width="220" height="112" rx="8" fill="#e7e5de" stroke="#18181d" stroke-width="1.5"/>
+  <text x="542" y="242" fill="#646473" font-family="monospace" font-size="11">ACTIVE RUN</text>
+  <text x="542" y="264" fill="#18181d" font-family="monospace" font-size="14" font-weight="700">cd20_layer18.py</text>
+  <text x="542" y="288" fill="#3f3f4a" font-family="monospace" font-size="12">EPOCH 14/20 · AUROC 0.94</text>
+  <!-- Progress Bar -->
+  <rect x="542" y="302" width="184" height="10" rx="5" fill="#d5d2c9"/>
+  <rect x="542" y="302" width="132" height="10" rx="5" fill="#18181d"/>
+
+  <!-- Bottom Divider & Ticker -->
+  <line x1="216" y1="354" x2="744" y2="354" stroke="#18181d" stroke-width="1.5"/>
+  <text x="218" y="384" fill="#18181d" font-family="monospace" font-size="13" font-weight="700">SYNC 14:25 · PARTIAL 05/12</text>
+  <text x="744" y="384" text-anchor="end" fill="#3f3f4a" font-family="monospace" font-size="13">AQI 41 · TEHRAN 19°C</text>
+
+  <!-- Subtle PCB Callouts Underneath -->
+  <text x="136" y="498" fill="#a786fc" font-family="monospace" font-size="12">SPI 4MHz · Direct-soldered headers</text>
+  <text x="480" y="498" text-anchor="middle" fill="#8b8ba0" font-family="monospace" font-size="12">600 mAh LiPo + ADC divider</text>
+  <text x="824" y="498" text-anchor="end" fill="#facc15" font-family="monospace" font-size="12">RTC partial-refresh counter</text>
+</svg>

@@ -1,0 +1,98 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { MATURITY, TRACKS } from '@/config/tracks';
+import { formatDateMono } from '@/utils/format';
+import { estimateReadingTime, type PostEntry } from '@/utils/posts';
+
+export type PostCardVariant = 'hero' | 'bento' | 'row' | 'compact';
+
+export interface Props {
+  post: PostEntry;
+  variant?: PostCardVariant;
+  class?: string;
+}
+
+const { post, variant = 'bento', class: className } = Astro.props;
+
+const trackDef = TRACKS[post.data.track];
+const maturityDef = MATURITY[post.data.maturity];
+const readingMinutes = estimateReadingTime(post.body);
+const postHref = `/posts/${post.id}/`;
+const normalizedTags = post.data.tags.map((tag) => tag.toLowerCase());
+const maxTags = variant === 'hero' ? 4 : variant === 'compact' ? 2 : 3;
+const visibleTags = post.data.tags.slice(0, maxTags);
+const isRaised = variant === 'hero' || variant === 'bento';
+const maturityDotClass =
+  post.data.maturity === 'field-tested'
+    ? 'status-dot'
+    : post.data.maturity === 'lab-note'
+      ? 'status-dot status-dot--violet'
+      : 'status-dot status-dot--dual';
+---
+
+<article
+  data-track={post.data.track}
+  data-tags={normalizedTags.join(',')}
+  data-reveal
+  class:list={[
+    'post-card',
+    `post-card--${variant}`,
+    isRaised ? 'surface-raised surface-raised--interactive surface-spotlight' : 'surface-flat surface-flat--interactive',
+    className,
+  ]}
+>
+  <div class="post-card__meta">
+    <div class="post-card__badges">
+      <Badge variant="track" track={post.data.track}>
+        <Icon name={trackDef.icon} size={13} />
+        <span>{trackDef.shortLabel}</span>
+      </Badge>
+      {post.data.labId && <Badge variant="lab-id">{post.data.labId}</Badge>}
+      {post.data.series && variant !== 'compact' && (
+        <Badge variant="violet" class="post-card__series-pill">
+          <Icon name="layers" size={12} />
+          <span>{post.data.seriesOrder ? `Part ${post.data.seriesOrder}` : 'Series'}</span>
+        </Badge>
+      )}
+    </div>
+
+    <div class="post-card__telemetry mono">
+      <time datetime={post.data.pubDate.toISOString()}>{formatDateMono(post.data.pubDate)}</time>
+      <span class="post-card__sep" aria-hidden="true">·</span>
+      <span class="post-card__readtime">
+        <Icon name="clock" size={12} />
+        <span>{readingMinutes}m</span>
+      </span>
+    </div>
+  </div>
+
+  <div class="post-card__body">
+    <h3 class="post-card__title">
+      <a href={postHref} class="post-card__link">
+        {post.data.title}
+      </a>
+    </h3>
+
+    {variant !== 'compact' && (
+      <p class="post-card__desc">{post.data.description}</p>
+    )}
+  </div>
+
+  <div class="post-card__footer">
+    {visibleTags.length > 0 && (
+      <div class="post-card__tags">
+        {visibleTags.map((tag) => (
+          <Badge variant="tag" href={`/tags/${encodeURIComponent(tag.toLowerCase())}/`}>
+            #{tag}
+          </Badge>
+        ))}
+      </div>
+    )}
+
+    <div class="post-card__maturity mono" title={maturityDef.description}>
+      <span class={maturityDotClass} aria-hidden="true"></span>
+      <span>{maturityDef.label}</span>
+    </div>
+  </div>
+</article>

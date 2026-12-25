@@ -1,0 +1,133 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import PostCard from '@/components/ui/PostCard.astro';
+import TrackFilterBar from '@/components/ui/TrackFilterBar.astro';
+import EmptyState from '@/components/ui/EmptyState.astro';
+import { TRACK_LIST, type TrackDefinition } from '@/config/tracks';
+import { getPostsByTrack, getPublishedPosts, getTrackCounts } from '@/utils/posts';
+
+export async function getStaticPaths() {
+  return TRACK_LIST.map((track) => ({
+    params: { track: track.id },
+    props: { track },
+  }));
+}
+
+interface Props {
+  track: TrackDefinition;
+}
+
+const { track } = Astro.props;
+const posts = await getPostsByTrack(track.id);
+const allPosts = await getPublishedPosts();
+const counts = await getTrackCounts();
+---
+
+<BaseLayout
+  title={`${track.label} — ${track.subtitle}`}
+  description={track.description}
+>
+  <div class="container track-detail-page">
+    <Surface as="header" variant="raised" padding="lg" class="track-banner surface-spotlight" data-reveal="scale">
+      <div class="track-banner__top">
+        <div class="track-banner__badges">
+          <Badge variant="track" track={track.id}>
+            <Icon name={track.icon} size={14} />
+            <span>{track.label}</span>
+          </Badge>
+          <Badge variant="lab-id">{track.subtitle}</Badge>
+        </div>
+
+        <Badge variant="tag" href={`/tracks/${track.id}/rss.xml`}>
+          <Icon name="rss" size={12} />
+          <span>{track.label} RSS</span>
+        </Badge>
+      </div>
+
+      <h1 class="track-banner__title">{track.label}: {track.subtitle}</h1>
+      <p class="track-banner__desc">{track.description}</p>
+    </Surface>
+
+    <div class="track-nav-bar">
+      <TrackFilterBar
+        counts={counts}
+        totalCount={allPosts.length}
+        activeTrack={track.id}
+        mode="links"
+      />
+    </div>
+
+    <section aria-label={`${track.label} posts`} class="track-posts">
+      {
+        posts.length > 0 ? (
+          <div class="track-posts__list">
+            {posts.map((post) => (
+              <PostCard post={post} variant="row" />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            title={`No ${track.label.toLowerCase()} logs published yet`}
+            message={`The ${track.label} shelf is wired up and ready (complete with its own RSS feed!). Subscribe via RSS or browse active notes in the archive.`}
+            actionLabel="Browse full archive"
+            actionHref="/posts"
+          />
+        )
+      }
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .track-detail-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .track-banner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
+  }
+
+  .track-banner__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .track-banner__badges {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .track-banner__title {
+    font-size: var(--text-2xl);
+    line-height: 1.18;
+  }
+
+  .track-banner__desc {
+    margin: 0;
+    max-width: 65ch;
+    color: var(--text-secondary);
+    font-size: var(--text-md);
+    line-height: 1.65;
+  }
+
+  .track-nav-bar {
+    margin-bottom: var(--space-6);
+  }
+
+  .track-posts__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+</style>

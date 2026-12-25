@@ -1,0 +1,109 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import EmptyState from '@/components/ui/EmptyState.astro';
+import { getAllTags } from '@/utils/posts';
+
+const tags = await getAllTags();
+---
+
+<BaseLayout
+  title="Tags"
+  description="Browse all topics and keywords across Maryam Lab research logs, builds, and workflows."
+>
+  <div class="container tags-page">
+    <SectionHeading
+      index="TAG"
+      title="Topic Index"
+      subtitle={`${tags.length} cross-cutting ${tags.length === 1 ? 'tag' : 'tags'} linking experiments across tracks.`}
+      actionLabel="Full archive"
+      actionHref="/posts"
+    />
+
+    {
+      tags.length > 0 ? (
+        <Surface variant="raised" padding="lg" class="tag-cloud-card" data-reveal="scale">
+          <ul class="tag-cloud" role="list">
+            {tags.map(({ tag, count }) => (
+              <li>
+                <a href={`/tags/${tag}`} class="tag-chip surface-recessed">
+                  <span class="tag-chip__hash mono">#</span>
+                  <span class="tag-chip__name mono">{tag}</span>
+                  <span class="tag-chip__count mono">{count}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </Surface>
+      ) : (
+        <EmptyState
+          title="No tags indexed yet"
+          message="Tags will populate automatically as new notes hit the bench."
+          actionLabel="Back to home"
+          actionHref="/"
+        />
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .tags-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .tag-cloud {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .tag-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.48rem 0.92rem;
+    border-radius: var(--radius-pill);
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+    box-shadow: var(--neu-recessed-xs);
+    transition:
+      transform 320ms var(--ease-tactile),
+      border-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-base) var(--ease-snappy);
+  }
+
+  .tag-chip:hover {
+    transform: translateY(-2.5px) scale(1.04);
+    border-color: var(--accent-violet-border);
+    background-color: var(--accent-violet-soft);
+    box-shadow: var(--neu-raised-xs);
+    color: var(--accent-violet-text);
+  }
+
+  .tag-chip:active {
+    transform: scale(0.95);
+    box-shadow: var(--neu-pressed);
+  }
+
+  .tag-chip__hash {
+    color: var(--accent-yellow-text);
+    font-weight: 700;
+  }
+
+  .tag-chip__count {
+    margin-left: var(--space-2);
+    padding: 0.08rem 0.45rem;
+    border-radius: var(--radius-pill);
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+</style>

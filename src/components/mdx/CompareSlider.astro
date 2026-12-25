@@ -1,0 +1,85 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  beforeSrc: string;
+  afterSrc: string;
+  beforeLabel?: string;
+  afterLabel?: string;
+  alt?: string;
+  initial?: number;
+  caption?: string;
+  class?: string;
+}
+
+const {
+  beforeSrc,
+  afterSrc,
+  beforeLabel = 'Before',
+  afterLabel = 'After',
+  alt = 'Before and after visual comparison',
+  initial = 50,
+  caption,
+  class: className,
+} = Astro.props;
+
+const clampedInitial = Math.min(100, Math.max(0, Math.round(initial)));
+---
+
+<figure class:list={['compare-figure', className]}>
+  <div
+    class="compare-slider surface-recessed"
+    style={`--compare-pos: ${clampedInitial}%;`}
+    data-compare-slider
+    data-before-label={beforeLabel}
+    data-after-label={afterLabel}
+  >
+    <div class="compare-slider__stage">
+      <img
+        src={afterSrc}
+        alt={`${alt} — ${afterLabel}`}
+        loading="lazy"
+        decoding="async"
+        class="compare-slider__img compare-slider__img--after"
+        draggable="false"
+      />
+
+      <div class="compare-slider__before-layer">
+        <img
+          src={beforeSrc}
+          alt={`${alt} — ${beforeLabel}`}
+          loading="lazy"
+          decoding="async"
+          class="compare-slider__img compare-slider__img--before"
+          draggable="false"
+        />
+      </div>
+
+      <span class="compare-slider__pill compare-slider__pill--before" aria-hidden="true">
+        {beforeLabel}
+      </span>
+      <span class="compare-slider__pill compare-slider__pill--after" aria-hidden="true">
+        {afterLabel}
+      </span>
+
+      <div class="compare-slider__divider" aria-hidden="true">
+        <span class="compare-slider__handle">
+          <Icon name="sliders" size={14} />
+        </span>
+      </div>
+
+      <input
+        type="range"
+        min="0"
+        max="100"
+        step="1"
+        value={clampedInitial}
+        class="compare-slider__range"
+        aria-label={`${alt}: drag to compare ${beforeLabel} and ${afterLabel}`}
+        aria-valuetext={`${clampedInitial}% ${beforeLabel}, ${100 - clampedInitial}% ${afterLabel}`}
+        data-compare-input
+      />
+    </div>
+  </div>
+  {caption && <figcaption class="lab-figure__caption">{caption}</figcaption>}
+</figure>

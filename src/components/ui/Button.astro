@@ -1,0 +1,53 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export type ButtonVariant = 'default' | 'accent' | 'recessed' | 'ghost';
+export type ButtonSize = 'sm' | 'md';
+
+export interface Props extends Omit<HTMLAttributes<'button'>, 'class' | 'type'> {
+  href?: string;
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  active?: boolean;
+  external?: boolean;
+  type?: 'button' | 'submit' | 'reset';
+  class?: string;
+}
+
+const {
+  href,
+  variant = 'default',
+  size = 'md',
+  active = false,
+  external = false,
+  type = 'button',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const classes = [
+  'btn-tactile',
+  variant !== 'default' && `btn-tactile--${variant}`,
+  size === 'sm' && 'btn-tactile--sm',
+  active && 'is-active',
+  className,
+];
+---
+
+{
+  href ? (
+    <a
+      href={href}
+      target={external ? '_blank' : undefined}
+      rel={external ? 'noopener noreferrer' : undefined}
+      class:list={classes}
+      {...(rest as Record<string, unknown>)}
+    >
+      <slot />
+    </a>
+  ) : (
+    <button type={type} class:list={classes} {...rest}>
+      <slot />
+    </button>
+  )
+}

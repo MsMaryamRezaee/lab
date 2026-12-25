@@ -1,0 +1,46 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { buildBibtex } from '@/utils/format';
+import type { PostEntry } from '@/utils/posts';
+
+export interface Props {
+  post: PostEntry;
+}
+
+const { post } = Astro.props;
+const bibtex = buildBibtex(post);
+---
+
+<details class="bibtex-card surface-recessed">
+  <summary class="bibtex-card__summary">
+    <span class="bibtex-card__summary-left">
+      <span class="bibtex-card__icon" aria-hidden="true">
+        <Icon name="quote" size={15} />
+      </span>
+      <span class="bibtex-card__title">Cite this post (BibTeX)</span>
+      <Badge variant="violet">BibTeX</Badge>
+    </span>
+    <span class="bibtex-card__chevron-wrap" aria-hidden="true">
+      <Icon name="chevron-down" size={15} class="bibtex-card__chevron" />
+    </span>
+  </summary>
+
+  <div class="bibtex-card__body">
+    <div class="bibtex-card__toolbar">
+      <span class="bibtex-card__hint">Ready for LaTeX / BibLaTeX references</span>
+      <button
+        type="button"
+        class="btn-tactile btn-tactile--sm bibtex-copy-btn"
+        data-copy-bibtex
+        aria-label="Copy BibTeX citation to clipboard"
+      >
+        <Icon name="copy" size={13} class="bibtex-copy-btn__copy" />
+        <Icon name="check" size={13} class="bibtex-copy-btn__check" />
+        <span data-copy-bibtex-label>Copy BibTeX</span>
+      </button>
+    </div>
+
+    <pre class="bibtex-card__pre"><code data-bibtex-source>{bibtex}</code></pre>
+  </div>
+</details>

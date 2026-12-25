@@ -1,0 +1,416 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import { SITE } from '@/config/site';
+import { TRACK_LIST, MATURITY } from '@/config/tracks';
+
+const maturityList = Object.values(MATURITY);
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${SITE.title} — Maryam Rezaee's informal academic notebook, five lab tracks, maturity labels, and personal web ecosystem.`}
+>
+  <div class="container about-page">
+    <!-- Intro -->
+    <Surface as="section" variant="raised" padding="lg" class="about-hero surface-spotlight" data-reveal="scale">
+      <div class="about-hero__eyebrow">
+        <Badge variant="yellow">OPEN LAB NOTEBOOK</Badge>
+        <Badge variant="lab-id">{SITE.wordmark}</Badge>
+      </div>
+
+      <h1 class="about-hero__title">Hi, I’m {SITE.author.name}. Welcome to the workbench.</h1>
+      <p class="about-hero__lead">{SITE.author.bio}</p>
+
+      <div class="about-hero__prose">
+        <p>
+          Papers only show the clean final theorem and the smoothed loss curve.
+          <strong>Maryam Lab</strong> is where the rest lives: the intuition behind an equation,
+          the ablation that blew up at epoch 14, the ESP32 desk widget that nearly shorted a GPIO pin,
+          and the terminal tricks that keep research days sane.
+        </p>
+        <p>
+          Think of this place as an informal academic notebook with its sleeves rolled up —
+          rigorous when the math demands it, playful everywhere else. Every post carries an
+          explicit bench date (including backdated logs migrated from older research folders)
+          and a maturity badge so you know whether you’re reading a half-baked hunch or a
+          battle-tested pipeline.
+        </p>
+      </div>
+
+      <div class="about-hero__socials">
+        {
+          SITE.socials.map((social) => (
+            <Button
+              href={social.href}
+              variant="recessed"
+              size="sm"
+              external={social.href.startsWith('http')}
+            >
+              <Icon name={social.icon} size={14} />
+              <span>{social.label}</span>
+            </Button>
+          ))
+        }
+      </div>
+    </Surface>
+
+    <!-- Guide to the 5 Tracks -->
+    <section class="about-section" aria-labelledby="about-tracks">
+      <SectionHeading
+        index="01"
+        title="Guide to the Five Tracks"
+        subtitle="Everything on the bench gets filed into one of five shelves — each with its own RSS feed."
+        id="about-tracks"
+      />
+
+      <div class="about-tracks-grid" data-stagger="55">
+        {
+          TRACK_LIST.map((track) => (
+            <Surface as="article" variant="flat" padding="md" class="about-track-card" data-reveal>
+              <div class="about-track-card__top">
+                <Badge variant="track" track={track.id} href={`/tracks/${track.id}`}>
+                  <Icon name={track.icon} size={13} />
+                  <span>{track.label}</span>
+                </Badge>
+                <span class="mono about-track-card__sub">{track.subtitle}</span>
+              </div>
+              <p class="about-track-card__desc">{track.description}</p>
+              <div class="about-track-card__links mono">
+                <a href={`/tracks/${track.id}`}>Browse track →</a>
+                <a href={`/tracks/${track.id}/rss.xml`} class="about-track-card__rss">
+                  <Icon name="rss" size={12} />
+                  <span>RSS</span>
+                </a>
+              </div>
+            </Surface>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Maturity Labels -->
+    <section class="about-section" aria-labelledby="about-maturity">
+      <SectionHeading
+        index="02"
+        title="Maturity Labels"
+        subtitle="Inspired by digital gardens — because good lab notes evolve over time."
+        id="about-maturity"
+      />
+
+      <div class="maturity-grid" data-stagger="55">
+        {
+          maturityList.map((item) => (
+            <Surface variant="recessed" padding="md" class="maturity-card" data-reveal>
+              <div class="maturity-card__header">
+                <span
+                  class:list={[
+                    'status-dot',
+                    item.id === 'seedling' && 'status-dot--violet',
+                    item.id === 'field-tested' && 'status-dot--dual',
+                  ]}
+                  aria-hidden="true"
+                />
+                <h3 class="maturity-card__title">{item.label}</h3>
+              </div>
+              <p class="maturity-card__desc">{item.description}</p>
+            </Surface>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Ecosystem -->
+    <section class="about-section" aria-labelledby="about-ecosystem">
+      <SectionHeading
+        index="03"
+        title="The Ecosystem"
+        subtitle="Four small corners under maryamrezaee.me, each with a different hat on."
+        id="about-ecosystem"
+      />
+
+      <div class="ecosystem-grid" data-stagger="55">
+        {
+          SITE.ecosystem.map((site) => (
+            <a
+              href={site.url}
+              target={site.current ? undefined : '_blank'}
+              rel={site.current ? undefined : 'noopener noreferrer'}
+              class="eco-link"
+              data-reveal
+            >
+              <Surface
+                variant={site.current ? 'recessed' : 'raised'}
+                interactive={!site.current}
+                padding="md"
+                class="eco-card"
+              >
+                <div class="eco-card__top">
+                  <span class="mono eco-card__domain">{site.domain}</span>
+                  {site.current ? (
+                    <Badge variant="yellow">You are here</Badge>
+                  ) : (
+                    <span class="mono eco-card__arrow" aria-hidden="true">↗</span>
+                  )}
+                </div>
+                <h3 class="eco-card__label">{site.label}</h3>
+                <p class="eco-card__tagline">{site.tagline}</p>
+              </Surface>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- Colophon -->
+    <section class="about-section" aria-labelledby="about-colophon">
+      <SectionHeading
+        index="04"
+        title="Colophon"
+        subtitle="How this bench is put together under the hood."
+        id="about-colophon"
+      />
+
+      <Surface variant="flat" padding="lg" class="colophon-card">
+        <p class="colophon-card__lead">{SITE.colophon}.</p>
+        <ul class="colophon-list">
+          <li>
+            <strong>Engine:</strong> Static Astro 5 + MDX with strict TypeScript content collections and zero runtime bloat.
+          </li>
+          <li>
+            <strong>Typography &amp; Assets:</strong> 100% self-hosted Space Grotesk, IBM Plex Sans/Serif, and IBM Plex Mono. Zero external CDNs, zero trackers, zero third-party comment widgets.
+          </li>
+          <li>
+            <strong>Math, Code &amp; Diagrams:</strong> Build-time KaTeX math rendering, dual-theme Shiki syntax highlighting, and theme-adaptive Mermaid diagrams.
+          </li>
+          <li>
+            <strong>Search &amp; Feeds:</strong> Static client-side Pagefind full-text search (<kbd class="badge badge--kbd">⌘K</kbd>) plus global and per-track RSS feeds and automated build-time Satori OG cards.
+          </li>
+        </ul>
+      </Surface>
+    </section>
+  </div>
+</BaseLayout>
+
+<style>
+  .about-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .about-hero {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .about-hero__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .about-hero__title {
+    font-size: var(--text-3xl);
+    line-height: 1.14;
+    max-width: 24ch;
+  }
+
+  .about-hero__lead {
+    margin: 0;
+    font-size: var(--text-lg);
+    color: var(--text-primary);
+    max-width: 62ch;
+    line-height: 1.5;
+  }
+
+  .about-hero__prose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    max-width: 66ch;
+    color: var(--text-secondary);
+    font-size: var(--text-md);
+    line-height: 1.72;
+  }
+
+  .about-hero__prose p {
+    margin: 0;
+  }
+
+  .about-hero__socials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+  }
+
+  .about-section {
+    margin-top: var(--space-12);
+  }
+
+  /* ---- Tracks Guide ---- */
+  .about-tracks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .about-track-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .about-track-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .about-track-card__sub {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .about-track-card__desc {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .about-track-card__links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-subtle);
+    font-size: var(--text-xs);
+    color: var(--text-secondary);
+  }
+
+  .about-track-card__links a:hover {
+    color: var(--accent-yellow-text);
+  }
+
+  .about-track-card__rss {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  /* ---- Maturity ---- */
+  .maturity-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .maturity-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .maturity-card__header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .maturity-card__title {
+    font-size: var(--text-md);
+  }
+
+  .maturity-card__desc {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.6;
+  }
+
+  /* ---- Ecosystem ---- */
+  .ecosystem-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: var(--space-4);
+  }
+
+  .eco-link {
+    display: flex;
+    text-decoration: none;
+  }
+
+  .eco-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    width: 100%;
+  }
+
+  .eco-card__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .eco-card__domain {
+    font-size: var(--text-xs);
+    color: var(--accent-violet-text);
+  }
+
+  .eco-card__arrow {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .eco-card__label {
+    font-size: var(--text-lg);
+  }
+
+  .eco-card__tagline {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  /* ---- Colophon ---- */
+  .colophon-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .colophon-card__lead {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--text-primary);
+  }
+
+  .colophon-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.65;
+  }
+
+  .colophon-list strong {
+    color: var(--text-primary);
+  }
+</style>

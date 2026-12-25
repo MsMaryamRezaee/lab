@@ -1,0 +1,156 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import PostCard from '@/components/ui/PostCard.astro';
+import { getAllSeries, type SeriesSummary } from '@/utils/posts';
+import { formatDateReadable } from '@/utils/format';
+
+export async function getStaticPaths() {
+  const seriesList = await getAllSeries();
+
+  return seriesList.map((series) => ({
+    params: { series: series.slug },
+    props: { series },
+  }));
+}
+
+interface Props {
+  series: SeriesSummary;
+}
+
+const { series } = Astro.props;
+const firstPost = series.posts[0];
+---
+
+<BaseLayout
+  title={`${series.title} — Series`}
+  description={`Ordered reading path for the ${series.title} series in Maryam Lab (${series.posts.length} parts).`}
+>
+  <div class="container series-detail-page">
+    <Surface as="header" variant="raised" padding="lg" class="series-banner surface-spotlight" data-reveal="scale">
+      <div class="series-banner__meta">
+        <Badge variant="violet">Series · {series.posts.length} {series.posts.length === 1 ? 'part' : 'parts'}</Badge>
+        <span class="mono series-banner__updated">
+          Last entry: {formatDateReadable(series.latestDate)}
+        </span>
+      </div>
+
+      <h1 class="series-banner__title">{series.title}</h1>
+      <p class="series-banner__sub">
+        Ordered lab notes for reading from first principles through live experiments.
+      </p>
+
+      <div class="series-banner__actions">
+        {
+          firstPost && (
+            <Button href={`/posts/${firstPost.id}`} variant="accent" size="sm">
+              Start Part 01 →
+            </Button>
+          )
+        }
+        <Button href="/series" variant="recessed" size="sm">
+          ← All Series
+        </Button>
+      </div>
+    </Surface>
+
+    <ol class="series-order-list" aria-label="Ordered posts in this series">
+      {
+        series.posts.map((post, idx) => (
+          <li class="series-order-item">
+            <div class="series-order-item__index surface-recessed mono" aria-hidden="true">
+              {String(post.data.seriesOrder ?? idx + 1).padStart(2, '0')}
+            </div>
+            <div class="series-order-item__card">
+              <PostCard post={post} variant="row" />
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</BaseLayout>
+
+<style>
+  .series-detail-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .series-banner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-bottom: var(--space-8);
+  }
+
+  .series-banner__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .series-banner__updated {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .series-banner__title {
+    font-size: var(--text-2xl);
+    line-height: 1.18;
+  }
+
+  .series-banner__sub {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-md);
+  }
+
+  .series-banner__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    padding-top: var(--space-2);
+  }
+
+  .series-order-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .series-order-item {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: stretch;
+  }
+
+  .series-order-item__index {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--accent-yellow-text);
+  }
+
+  @media (max-width: 640px) {
+    .series-order-item {
+      grid-template-columns: 1fr;
+      gap: var(--space-2);
+    }
+
+    .series-order-item__index {
+      width: fit-content;
+      padding: 0.25rem 0.65rem;
+    }
+  }
+</style>

@@ -1,0 +1,93 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+---
+
+<BaseLayout
+  title="404 — Experiment Not Found"
+  description="That experiment log does not exist on this workbench (HTTP 404)."
+>
+  <div class="container not-found-page">
+    <Surface as="section" variant="raised" padding="lg" class="not-found-card surface-spotlight" data-reveal="scale">
+      <div class="not-found-card__badges">
+        <Badge variant="yellow">HTTP 404</Badge>
+        <Badge variant="lab-id">ERR // NULL_BENCH</Badge>
+      </div>
+
+      <p class="not-found-card__code mono" aria-hidden="true">404</p>
+      <h1 class="not-found-card__title">Experiment Not Found</h1>
+      <p class="not-found-card__desc">
+        Either this hypothesis was pruned during ablation, the URL wandered off the breadboard,
+        or I haven’t written this log yet. Let’s get you back to solid ground.
+      </p>
+
+      <div class="not-found-card__actions">
+        <Button href="/" variant="accent">← Back to Lab Bench</Button>
+        <Button href="/posts" variant="default">Browse All Posts</Button>
+        <button type="button" class="btn-tactile btn-tactile--recessed" data-open-search>
+          <Icon name="spark" size={14} />
+          <span>Search the Lab</span>
+          <Badge variant="kbd">⌘K</Badge>
+        </button>
+      </div>
+    </Surface>
+  </div>
+</BaseLayout>
+
+<style>
+  .not-found-page {
+    padding-block: var(--space-12) var(--space-16);
+    display: flex;
+    justify-content: center;
+  }
+
+  .not-found-card {
+    max-width: 640px;
+    width: 100%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .not-found-card__badges {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .not-found-card__code {
+    margin: 0;
+    font-size: clamp(3.5rem, 11vw, 6rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    color: var(--accent-yellow-text);
+  }
+
+  .not-found-card__title {
+    font-size: var(--text-2xl);
+  }
+
+  .not-found-card__desc {
+    margin: 0;
+    max-width: 48ch;
+    color: var(--text-secondary);
+    font-size: var(--text-md);
+    line-height: 1.65;
+  }
+
+  .not-found-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+    padding-top: var(--space-2);
+  }
+</style>

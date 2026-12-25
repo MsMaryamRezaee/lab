@@ -1,0 +1,85 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostHeader from '@/components/post/PostHeader.astro';
+import SeriesNav from '@/components/post/SeriesNav.astro';
+import BibtexCard from '@/components/post/BibtexCard.astro';
+import PostPager from '@/components/post/PostPager.astro';
+import { TRACKS } from '@/config/tracks';
+import {
+  getPublishedPosts,
+  getAllSeries,
+  estimateReadingTime,
+  type PostEntry,
+  type SeriesSummary,
+} from '@/utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  const allSeries = await getAllSeries();
+  const seriesBySlug = new Map<string, SeriesSummary>(allSeries.map((s) => [s.slug, s]));
+
+  return posts.map((post, index) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      prev: posts[index + 1],
+      next: posts[index - 1],
+      series: post.data.series ? seriesBySlug.get(post.data.series) : undefined,
+    },
+  }));
+}
+
+interface Props {
+  post: PostEntry;
+  prev?: PostEntry;
+  next?: PostEntry;
+  series?: SeriesSummary;
+}
+
+const { post, prev, next, series } = Astro.props;
+const { Content } = await render(post);
+const readingTime = estimateReadingTime(post.body);
+const showBibtex = post.data.showBibtex ?? TRACKS[post.data.track].showBibtexByDefault;
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={`/og/${post.id}.png`}
+  pageType="article"
+  articleMeta={{
+    pubDate: post.data.pubDate,
+    updatedDate: post.data.updatedDate,
+    tags: post.data.tags,
+  }}
+  enableArticleScroll={true}
+>
+  <article class="container post-article">
+    <div class="article-grid">
+      <PostHeader post={post} readingTime={readingTime} />
+
+      {series && <SeriesNav series={series} currentSlug={post.id} />}
+
+      <div class="prose">
+        <Content />
+      </div>
+
+      <div class="post-aftermatter">
+        {series && <SeriesNav series={series} currentSlug={post.id} compact={true} />}
+        {showBibtex && <BibtexCard post={post} />}
+        <PostPager prev={prev} next={next} />
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .post-article {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .post-aftermatter {
+    margin-top: var(--space-10);
+  }
+</style>

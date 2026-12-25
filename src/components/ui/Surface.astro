@@ -1,0 +1,45 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+export type SurfaceTag = 'div' | 'section' | 'article' | 'aside' | 'nav' | 'header' | 'footer';
+export type SurfaceVariant = 'flat' | 'raised' | 'recessed';
+export type SurfacePadding = 'none' | 'sm' | 'md' | 'lg';
+
+export interface Props extends Omit<HTMLAttributes<'div'>, 'class'> {
+  as?: SurfaceTag;
+  variant?: SurfaceVariant;
+  interactive?: boolean;
+  padding?: SurfacePadding;
+  class?: string;
+}
+
+const {
+  as = 'div',
+  variant = 'flat',
+  interactive = false,
+  padding = 'md',
+  class: className,
+  ...rest
+} = Astro.props;
+
+const Tag = as;
+const surfaceClass =
+  variant === 'raised'
+    ? 'surface-raised'
+    : variant === 'recessed'
+      ? 'surface-recessed'
+      : 'surface-flat';
+---
+
+<Tag
+  class:list={[
+    surfaceClass,
+    interactive && variant === 'raised' && 'surface-raised--interactive',
+    interactive && variant === 'flat' && 'surface-flat--interactive',
+    `surface-pad--${padding}`,
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</Tag>

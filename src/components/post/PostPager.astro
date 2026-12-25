@@ -1,0 +1,46 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { TRACKS } from '@/config/tracks';
+import type { PostEntry } from '@/utils/posts';
+
+export interface Props {
+  prev?: PostEntry;
+  next?: PostEntry;
+}
+
+const { prev, next } = Astro.props;
+---
+
+{(prev || next) && (
+  <nav class="post-pager" aria-label="Adjacent posts">
+    {prev ? (
+      <a
+        href={`/posts/${prev.id}/`}
+        class="post-pager__card post-pager__card--prev surface-raised surface-raised--interactive"
+      >
+        <span class="post-pager__dir">
+          <Icon name="arrow-left" size={14} />
+          <span>Previous</span>
+          <span class="post-pager__track">&middot; {TRACKS[prev.data.track].shortLabel}</span>
+        </span>
+        <span class="post-pager__title">{prev.data.title}</span>
+      </a>
+    ) : (
+      <div class="post-pager__spacer" aria-hidden="true" />
+    )}
+
+    {next && (
+      <a
+        href={`/posts/${next.id}/`}
+        class="post-pager__card post-pager__card--next surface-raised surface-raised--interactive"
+      >
+        <span class="post-pager__dir">
+          <span class="post-pager__track">{TRACKS[next.data.track].shortLabel} &middot;</span>
+          <span>Next</span>
+          <Icon name="arrow-right" size={14} />
+        </span>
+        <span class="post-pager__title">{next.data.title}</span>
+      </a>
+    )}
+  </nav>
+)}

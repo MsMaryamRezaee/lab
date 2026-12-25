@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" width="960" height="540" role="img" aria-label="Rev 1 breadboard prototype schematic of the ESP32 e-ink desk monitor">
+  <defs>
+    <pattern id="grid-v1" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#262632" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <!-- Workbench Surface -->
+  <rect width="960" height="540" fill="#141419"/>
+  <rect width="960" height="540" fill="url(#grid-v1)"/>
+
+  <!-- Header label -->
+  <text x="48" y="54" fill="#8b8ba0" font-family="monospace" font-size="14" letter-spacing="2">REV 01 // HALF-SIZE BREADBOARD PROTOTYPE</text>
+  <text x="912" y="54" text-anchor="end" fill="#fb7185" font-family="monospace" font-size="13">STANDBY: 3.1 mA (NO EPD SLEEP)</text>
+
+  <!-- Breadboard -->
+  <rect x="64" y="102" width="350" height="360" rx="14" fill="#1e1e28" stroke="#363646" stroke-width="2"/>
+  <line x1="239" y1="122" x2="239" y2="442" stroke="#141419" stroke-width="10"/>
+  <!-- Power Rails -->
+  <line x1="90" y1="128" x2="90" y2="436" stroke="#fb7185" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="104" y1="128" x2="104" y2="436" stroke="#8b8ba0" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="374" y1="128" x2="374" y2="436" stroke="#fb7185" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="388" y1="128" x2="388" y2="436" stroke="#8b8ba0" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- ESP32-C3 Breakout on Breadboard -->
+  <rect x="172" y="168" width="134" height="196" rx="8" fill="#121218" stroke="#a786fc" stroke-width="2"/>
+  <rect x="208" y="156" width="62" height="24" rx="4" fill="#323242" stroke="#64647a" stroke-width="1.5"/>
+  <text x="239" y="172" text-anchor="middle" fill="#e8e8ee" font-family="monospace" font-size="10">USB-C</text>
+  <rect x="205" y="218" width="68" height="68" rx="4" fill="#232330" stroke="#45455a" stroke-width="1.5"/>
+  <text x="239" y="250" text-anchor="middle" fill="#e8e8ee" font-family="monospace" font-size="11" font-weight="700">ESP32</text>
+  <text x="239" y="266" text-anchor="middle" fill="#a786fc" font-family="monospace" font-size="10">C3-MINI</text>
+  <circle cx="192" cy="340" r="4" fill="#fb7185"/>
+  <text x="204" y="344" fill="#8b8ba0" font-family="monospace" font-size="10">PWR LED ON</text>
+
+  <!-- Tangled DuPont Jumper Wires -->
+  <path d="M 306 196 C 390 140, 440 270, 504 206" fill="none" stroke="#facc15" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 306 218 C 405 168, 425 320, 504 232" fill="none" stroke="#a786fc" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 306 240 C 378 260, 442 150, 504 258" fill="none" stroke="#fb7185" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 306 262 C 420 295, 430 220, 504 284" fill="none" stroke="#4ade80" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 306 284 C 385 370, 455 245, 504 310" fill="none" stroke="#e8e8ee" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 306 306 C 370 390, 460 365, 504 336" fill="none" stroke="#8b8ba0" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M 306 328 C 395 430, 450 390, 504 362" fill="none" stroke="#facc15" stroke-width="2.5" stroke-dasharray="6 4" stroke-linecap="round"/>
+
+  <!-- Loose Wire Warning Badge -->
+  <rect x="358" y="400" width="144" height="32" rx="16" fill="#23171d" stroke="#fb7185" stroke-width="1.5"/>
+  <text x="430" y="420" text-anchor="middle" fill="#fb7185" font-family="monospace" font-size="11">BUSY PIN LOOSE!</text>
+
+  <!-- Raw E-Ink Breakout Panel (Unmounted, crooked slight feel via layout) -->
+  <rect x="504" y="138" width="400" height="278" rx="10" fill="#20202b" stroke="#3c3c4e" stroke-width="2"/>
+  <rect x="528" y="160" width="352" height="218" rx="4" fill="#d9d7ce" stroke="#141419" stroke-width="2"/>
+
+  <!-- Ghosted / Rough Rev 1 Screen Output -->
+  <text x="546" y="192" fill="#18181d" font-family="monospace" font-size="14" font-weight="700">DEBUG_TEST_01</text>
+  <text x="546" y="218" fill="#525260" font-family="monospace" font-size="13">wifi: ok (192.168.1.44)</text>
+  <text x="546" y="244" fill="#18181d" font-family="monospace" font-size="13">gpu_util=87% temp=71C</text>
+  <text x="546" y="274" fill="#777786" font-family="monospace" font-size="12" opacity="0.55">ghosting artifact: 00:41:12</text>
+  <text x="546" y="286" fill="#18181d" font-family="monospace" font-size="18" font-weight="700">00:42:05</text>
+  <line x1="546" y1="306" x2="860" y2="306" stroke="#18181d" stroke-width="1" stroke-dasharray="3 3"/>
+  <text x="546" y="334" fill="#18181d" font-family="monospace" font-size="12">vbat: ??? (ADC not wired)</text>
+  <text x="546" y="356" fill="#525260" font-family="monospace" font-size="11">full refresh flicker every 60s...</text>
+
+  <!-- Ribbon Cable Stub -->
+  <rect x="668" y="380" width="72" height="36" fill="#b45309" opacity="0.8"/>
+  <text x="704" y="402" text-anchor="middle" fill="#141419" font-family="monospace" font-size="10" font-weight="700">FPC 24P</text>
+
+  <!-- Footer Note -->
+  <text x="48" y="502" fill="#8b8ba0" font-family="monospace" font-size="12">7x DuPont jumpers · exposed LiPo leads · uncalibrated partial LUT</text>
+</svg>

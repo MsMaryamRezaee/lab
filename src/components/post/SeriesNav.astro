@@ -1,0 +1,95 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import type { SeriesSummary } from '@/utils/posts';
+
+export interface Props {
+  series: SeriesSummary;
+  currentSlug: string;
+  compact?: boolean;
+}
+
+const { series, currentSlug, compact = false } = Astro.props;
+
+const currentIndex = series.posts.findIndex((p) => p.id === currentSlug);
+const partNumber = currentIndex >= 0 ? currentIndex + 1 : 1;
+const totalParts = series.posts.length;
+const prevPart = currentIndex > 0 ? series.posts[currentIndex - 1] : undefined;
+const nextPart =
+  currentIndex >= 0 && currentIndex < totalParts - 1
+    ? series.posts[currentIndex + 1]
+    : undefined;
+---
+
+<nav
+  class:list={['series-nav', 'surface-raised', compact && 'series-nav--compact']}
+  aria-label={`Series navigation: ${series.title}`}
+>
+  <details class="series-nav__details" open={!compact}>
+    <summary class="series-nav__summary">
+      <div class="series-nav__summary-main">
+        <span class="series-nav__icon" aria-hidden="true">
+          <Icon name="layers" size={16} />
+        </span>
+        <div class="series-nav__titles">
+          <span class="series-nav__eyebrow">Series</span>
+          <span class="series-nav__name">{series.title}</span>
+        </div>
+      </div>
+
+      <div class="series-nav__summary-right">
+        <Badge variant="yellow">
+          Part {partNumber} of {totalParts}
+        </Badge>
+        <span class="series-nav__chevron-wrap" aria-hidden="true">
+          <Icon name="chevron-down" size={15} class="series-nav__chevron" />
+        </span>
+      </div>
+    </summary>
+
+    <div class="series-nav__body">
+      <ol class="series-nav__list">
+        {series.posts.map((item, idx) => {
+          const isCurrent = item.id === currentSlug;
+          const num = String(idx + 1).padStart(2, '0');
+          return (
+            <li class:list={['series-nav__item', isCurrent && 'is-current']}>
+              {isCurrent ? (
+                <span class="series-nav__link series-nav__link--current" aria-current="page">
+                  <span class="series-nav__num">{num}</span>
+                  <span class="series-nav__item-title">{item.data.title}</span>
+                  <span class="series-nav__here">Reading</span>
+                </span>
+              ) : (
+                <a href={`/posts/${item.id}/`} class="series-nav__link">
+                  <span class="series-nav__num">{num}</span>
+                  <span class="series-nav__item-title">{item.data.title}</span>
+                </a>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+
+      {(prevPart || nextPart) && (
+        <div class="series-nav__step">
+          {prevPart ? (
+            <a href={`/posts/${prevPart.id}/`} class="btn-tactile btn-tactile--sm series-nav__step-link">
+              <Icon name="arrow-left" size={13} />
+              <span>Prev part</span>
+            </a>
+          ) : (
+            <span />
+          )}
+
+          {nextPart && (
+            <a href={`/posts/${nextPart.id}/`} class="btn-tactile btn-tactile--sm series-nav__step-link">
+              <span>Next part</span>
+              <Icon name="arrow-right" size={13} />
+            </a>
+          )}
+        </div>
+      )}
+    </div>
+  </details>
+</nav>

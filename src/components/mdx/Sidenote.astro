@@ -1,0 +1,36 @@
+---
+export interface Props {
+  id: string;
+  label?: string;
+}
+
+const { id, label } = Astro.props;
+const safeId = id.replace(/[^a-zA-Z0-9_-]/g, '-');
+const displayLabel = label ?? (id.replace(/^sn[-_]?/i, '') || '*');
+const triggerId = `sidenote-ref-${safeId}`;
+const noteId = `sidenote-body-${safeId}`;
+---
+
+<span class="sidenote-wrapper" data-sidenote-wrapper>
+  <button
+    type="button"
+    class="sidenote-trigger"
+    id={triggerId}
+    aria-expanded="false"
+    aria-controls={noteId}
+    title={`Toggle sidenote ${displayLabel}`}
+    data-sidenote-trigger
+  >
+    <sup class="sidenote-sup">{displayLabel}</sup>
+  </button>
+  <span
+    class="sidenote-body"
+    id={noteId}
+    role="note"
+    aria-labelledby={triggerId}
+    data-sidenote-body
+  >
+    <span class="sidenote-marker" aria-hidden="true">{displayLabel}</span>
+    <span class="sidenote-content"><slot /></span>
+  </span>
+</span>

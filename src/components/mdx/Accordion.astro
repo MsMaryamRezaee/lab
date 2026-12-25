@@ -1,0 +1,27 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  title: string;
+  badge?: string;
+  open?: boolean;
+  class?: string;
+}
+
+const { title, badge, open = false, class: className } = Astro.props;
+---
+
+<details class:list={['lab-accordion', className]} open={open}>
+  <summary class="lab-accordion__summary">
+    <span class="lab-accordion__heading">
+      {badge && <span class="lab-accordion__badge">{badge}</span>}
+      <span class="lab-accordion__title">{title}</span>
+    </span>
+    <span class="lab-accordion__chevron-wrap" aria-hidden="true">
+      <Icon name="chevron-down" size={16} class="lab-accordion__chevron" />
+    </span>
+  </summary>
+  <div class="lab-accordion__body">
+    <slot />
+  </div>
+</details>

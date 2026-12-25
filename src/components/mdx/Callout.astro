@@ -1,0 +1,42 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export type CalloutType = 'tip' | 'gotcha' | 'math' | 'hardware' | 'tldr' | 'note';
+
+type CalloutIcon = 'bulb' | 'bug' | 'sigma' | 'wrench' | 'spark' | 'info';
+
+export interface Props {
+  type?: CalloutType;
+  title?: string;
+  class?: string;
+}
+
+const CALLOUT_META: Record<CalloutType, { label: string; icon: CalloutIcon }> = {
+  tip: { label: 'Bench Tip', icon: 'bulb' },
+  gotcha: { label: 'Gotcha', icon: 'bug' },
+  math: { label: 'Math Intuition', icon: 'sigma' },
+  hardware: { label: 'Hardware Note', icon: 'wrench' },
+  tldr: { label: 'TL;DR', icon: 'spark' },
+  note: { label: 'Lab Note', icon: 'info' },
+};
+
+const { type = 'note', title, class: className } = Astro.props;
+const meta = CALLOUT_META[type];
+const heading = title ?? meta.label;
+---
+
+<aside
+  class:list={['lab-callout', `lab-callout--${type}`, className]}
+  role="note"
+  aria-label={heading}
+>
+  <div class="lab-callout__header">
+    <span class="lab-callout__icon" aria-hidden="true">
+      <Icon name={meta.icon} size={15} />
+    </span>
+    <span class="lab-callout__title">{heading}</span>
+  </div>
+  <div class="lab-callout__body">
+    <slot />
+  </div>
+</aside>

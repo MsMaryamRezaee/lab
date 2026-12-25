@@ -1,0 +1,148 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { SITE } from '@/config/site';
+import { MATURITY, TRACKS } from '@/config/tracks';
+import { formatDateReadable } from '@/utils/format';
+import type { PostEntry } from '@/utils/posts';
+
+export interface Props {
+  post: PostEntry;
+  readingTime: number;
+}
+
+const { post, readingTime } = Astro.props;
+const track = TRACKS[post.data.track];
+const maturity = MATURITY[post.data.maturity];
+const canonicalPostUrl = `${SITE.url}/posts/${post.id}/`;
+const encodedUrl = encodeURIComponent(canonicalPostUrl);
+const encodedTitle = encodeURIComponent(post.data.title);
+const telegramShareUrl = `https://t.me/share/url?url=${encodedUrl}&text=${encodedTitle}`;
+const mailShareUrl = `mailto:?subject=${encodedTitle}&body=${encodedTitle}%0A${encodedUrl}`;
+---
+
+<header class="post-header" data-reveal="fade">
+  <div class="post-header__eyebrow">
+    <Badge variant="track" track={post.data.track} href={`/tracks/${post.data.track}/`}>
+      <Icon name={track.icon} size={13} />
+      <span>{track.label}</span>
+    </Badge>
+
+    {post.data.labId && <Badge variant="lab-id">{post.data.labId}</Badge>}
+
+    <span
+      class:list={['post-maturity', `post-maturity--${post.data.maturity}`]}
+      title={maturity.description}
+      aria-label={`Maturity: ${maturity.label}. ${maturity.description}`}
+    >
+      <span class="post-maturity__dot" aria-hidden="true"></span>
+      <span>{maturity.label}</span>
+    </span>
+  </div>
+
+  <h1 class="post-header__title">{post.data.title}</h1>
+  <p class="post-header__description">{post.data.description}</p>
+
+  <div class="post-header__meta-bar">
+    <div class="post-header__meta-list">
+      <span class="post-header__meta-item">
+        <Icon name="calendar" size={14} />
+        <time datetime={post.data.pubDate.toISOString()}>
+          {formatDateReadable(post.data.pubDate)}
+        </time>
+      </span>
+
+      {post.data.updatedDate && (
+        <span class="post-header__meta-item post-header__meta-item--updated">
+          <span>Updated</span>
+          <time datetime={post.data.updatedDate.toISOString()}>
+            {formatDateReadable(post.data.updatedDate)}
+          </time>
+        </span>
+      )}
+
+      <span class="post-header__meta-item">
+        <Icon name="clock" size={14} />
+        <span>{readingTime} min read</span>
+      </span>
+    </div>
+
+    <div class="post-header__tools">
+      <div class="lab-share-dock" data-share-dock>
+        <div class="lab-share-dock__tray" role="group" aria-label="Share this post">
+          <button
+            type="button"
+            class="btn-disc btn-disc--sm lab-share-dock__item"
+            data-copy-link={canonicalPostUrl}
+            aria-label="Copy link to post"
+            title="Copy link"
+          >
+            <Icon name="link" size={14} class="lab-share-dock__link-icon" />
+            <Icon name="check" size={14} class="lab-share-dock__check-icon" />
+          </button>
+          <a
+            href={telegramShareUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-disc btn-disc--sm lab-share-dock__item"
+            aria-label="Share via Telegram"
+            title="Share via Telegram"
+          >
+            <Icon name="telegram" size={14} />
+          </a>
+          <a
+            href={mailShareUrl}
+            class="btn-disc btn-disc--sm lab-share-dock__item"
+            aria-label="Share via Email"
+            title="Share via Email"
+          >
+            <Icon name="mail" size={14} />
+          </a>
+        </div>
+        <button
+          type="button"
+          class="btn-disc btn-disc--sm lab-share-dock__trigger"
+          data-share-trigger
+          aria-expanded="false"
+          aria-label="Toggle share options"
+          title="Share post"
+        >
+          <Icon name="share" size={14} />
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn-tactile btn-tactile--sm reader-font-toggle"
+        data-reader-font-toggle
+        aria-pressed="false"
+        title="Switch article prose between Sans and Serif typography"
+      >
+        <Icon name="type" size={14} />
+        <span data-reader-font-label>Sans</span>
+      </button>
+    </div>
+  </div>
+
+  {post.data.originalNote && (
+    <div class="post-header__provenance surface-recessed" role="note">
+      <span class="post-header__provenance-icon" aria-hidden="true">
+        <Icon name="info" size={15} />
+      </span>
+      <p class="post-header__provenance-text">{post.data.originalNote}</p>
+    </div>
+  )}
+
+  {post.data.tags.length > 0 && (
+    <div class="post-header__tags" aria-label="Post tags">
+      {post.data.tags.map((tag) => (
+        <Badge
+          variant="tag"
+          href={`/posts?tag=${encodeURIComponent(tag.toLowerCase())}`}
+        >
+          #{tag.toLowerCase()}
+        </Badge>
+      ))}
+    </div>
+  )}
+</header>

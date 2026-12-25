@@ -1,0 +1,28 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={['theme-toggle', className]}
+  data-theme-toggle
+  aria-label="Toggle color theme"
+  aria-pressed="false"
+  title="Switch between light and dark workbench"
+>
+  <span class="theme-toggle__track" aria-hidden="true">
+    <span class="theme-toggle__indicator"></span>
+    <span class="theme-toggle__icon theme-toggle__icon--sun">
+      <Icon name="sun" size={13} />
+    </span>
+    <span class="theme-toggle__icon theme-toggle__icon--moon">
+      <Icon name="moon" size={13} />
+    </span>
+  </span>
+</button>

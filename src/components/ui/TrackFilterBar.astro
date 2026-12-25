@@ -1,0 +1,163 @@
+---
+import Icon from '@/components/ui/Icon.astro';
+import { TRACK_LIST, type TrackId } from '@/config/tracks';
+
+export type TrackFilterMode = 'client' | 'links';
+
+export interface Props {
+  counts: Record<TrackId, number>;
+  totalCount: number;
+  activeTrack?: TrackId | 'all';
+  mode?: TrackFilterMode;
+  targetSelector?: string;
+  class?: string;
+}
+
+const {
+  counts,
+  totalCount,
+  activeTrack = 'all',
+  mode = 'client',
+  targetSelector = '[data-post-list]',
+  class: className,
+} = Astro.props;
+---
+
+<nav
+  aria-label="Filter posts by track"
+  class:list={['track-filter-bar', 'elastic-rail', className]}
+  data-elastic-rail={mode === 'links' ? 'track-links' : 'track-client'}
+  data-track-filter-bar={mode === 'client' ? '' : undefined}
+  data-target-selector={mode === 'client' ? targetSelector : undefined}
+>
+  {mode === 'links' ? (
+    <>
+      <a
+        href="/posts/"
+        aria-current={activeTrack === 'all' ? 'page' : undefined}
+        class:list={['elastic-rail__item', 'track-filter-pill', activeTrack === 'all' && 'is-active']}
+      >
+        <span>All</span>
+        <span class="track-filter-count">{totalCount}</span>
+      </a>
+      {TRACK_LIST.map((track) => (
+        <a
+          href={`/tracks/${track.id}/`}
+          aria-current={activeTrack === track.id ? 'page' : undefined}
+          class:list={[
+            'elastic-rail__item',
+            'track-filter-pill',
+            activeTrack === track.id && 'is-active',
+          ]}
+        >
+          <Icon name={track.icon} size={13} />
+          <span>{track.shortLabel}</span>
+          <span class="track-filter-count">{counts[track.id] ?? 0}</span>
+        </a>
+      ))}
+    </>
+  ) : (
+    <>
+      <button
+        type="button"
+        data-filter-track="all"
+        aria-pressed={activeTrack === 'all' ? 'true' : 'false'}
+        class:list={['elastic-rail__item', 'track-filter-pill', activeTrack === 'all' && 'is-active']}
+      >
+        <span>All</span>
+        <span class="track-filter-count">{totalCount}</span>
+      </button>
+      {TRACK_LIST.map((track) => (
+        <button
+          type="button"
+          data-filter-track={track.id}
+          aria-pressed={activeTrack === track.id ? 'true' : 'false'}
+          class:list={[
+            'elastic-rail__item',
+            'track-filter-pill',
+            activeTrack === track.id && 'is-active',
+          ]}
+        >
+          <Icon name={track.icon} size={13} />
+          <span>{track.shortLabel}</span>
+          <span class="track-filter-count">{counts[track.id] ?? 0}</span>
+        </button>
+      ))}
+    </>
+  )}
+</nav>
+
+<script>
+  function initTrackFilterBars(): void {
+    const bars = document.querySelectorAll<HTMLElement>('[data-track-filter-bar]');
+    if (bars.length === 0) return;
+
+    bars.forEach((bar) => {
+      if (bar.dataset.filterBound === 'true') return;
+      bar.dataset.filterBound = 'true';
+
+      const selector = bar.dataset.targetSelector || '[data-post-list]';
+      const buttons = Array.from(bar.querySelectorAll<HTMLButtonElement>('[data-filter-track]'));
+
+      function applyFilter(track: string): void {
+        const container = document.querySelector<HTMLElement>(selector);
+        if (!container) return;
+
+        const items = Array.from(container.querySelectorAll<HTMLElement>('[data-track]'));
+        let visibleCount = 0;
+
+        items.forEach((item) => {
+          const matches = track === 'all' || item.dataset.track === track;
+          item.hidden = !matches;
+          item.classList.toggle('is-filtered-out', !matches);
+          item.classList.remove('is-filter-entering');
+          if (matches) {
+            item.style.setProperty('--filter-delay', `${Math.min(visibleCount * 38, 220)}ms`);
+            void item.offsetWidth;
+            item.classList.add('is-filter-entering');
+            visibleCount += 1;
+          }
+        });
+
+        const scope = container.parentElement ?? document;
+        const emptyEl =
+          container.querySelector<HTMLElement>('[data-filter-empty]') ??
+          scope.querySelector<HTMLElement>('[data-filter-empty]');
+
+        if (emptyEl) {
+          emptyEl.hidden = visibleCount > 0;
+        }
+
+        buttons.forEach((btn) => {
+          const isActive = (btn.dataset.filterTrack ?? 'all') === track;
+          btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+          btn.classList.toggle('is-active', isActive);
+        });
+
+        bar.dispatchEvent(new CustomEvent('lab:rail-sync'));
+        document.dispatchEvent(new CustomEvent('lab:layout-change'));
+      }
+
+      bar.addEventListener('click', (event) => {
+        const target = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-filter-track]');
+        if (!target || !bar.contains(target)) return;
+        const track = target.dataset.filterTrack ?? 'all';
+        applyFilter(track);
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const urlTrack = params.get('track');
+      if (urlTrack && buttons.some((b) => b.dataset.filterTrack === urlTrack)) {
+        applyFilter(urlTrack);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initTrackFilterBars);
+  } else {
+    initTrackFilterBars();
+  }
+
+  document.addEventListener('astro:page-load', initTrackFilterBars);
+</script>

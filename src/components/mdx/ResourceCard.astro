@@ -1,0 +1,49 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+
+export interface Props {
+  title: string;
+  url: string;
+  description: string;
+  category?: string;
+  verdict?: string;
+  class?: string;
+}
+
+const { title, url, description, category, verdict, class: className } = Astro.props;
+
+let hostname = url;
+try {
+  hostname = new URL(url).hostname.replace(/^www\./, '');
+} catch {
+  hostname = url;
+}
+---
+
+<a
+  href={url}
+  target="_blank"
+  rel="noopener noreferrer"
+  class:list={['resource-card', 'surface-raised', 'surface-raised--interactive', className]}
+>
+  <div class="resource-card__top">
+    <div class="resource-card__meta">
+      {category && <Badge variant="violet">{category}</Badge>}
+      <span class="resource-card__host">{hostname}</span>
+    </div>
+    <span class="resource-card__arrow" aria-hidden="true">
+      <Icon name="arrow-up-right" size={15} />
+    </span>
+  </div>
+
+  <div class="resource-card__title">{title}</div>
+  <p class="resource-card__desc">{description}</p>
+
+  {verdict && (
+    <div class="resource-card__verdict">
+      <span class="resource-card__verdict-label">Verdict</span>
+      <span class="resource-card__verdict-text">{verdict}</span>
+    </div>
+  )}
+</a>

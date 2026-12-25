@@ -1,0 +1,158 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import EmptyState from '@/components/ui/EmptyState.astro';
+import { getAllSeries } from '@/utils/posts';
+import { formatDateReadable } from '@/utils/format';
+
+const seriesList = await getAllSeries();
+---
+
+<BaseLayout
+  title="Series"
+  description="Multi-part reading paths and connected notebooks from Maryam Lab."
+>
+  <div class="container series-page">
+    <SectionHeading
+      index="SER"
+      title="Multi-Part Series"
+      subtitle="Connected research arcs and step-by-step builds meant to be read in order."
+      actionLabel="Full archive"
+      actionHref="/posts"
+    />
+
+    {
+      seriesList.length > 0 ? (
+        <div class="series-grid" data-stagger="65">
+          {seriesList.map((series) => (
+            <Surface as="article" variant="raised" padding="lg" class="series-card" data-reveal>
+              <div class="series-card__meta">
+                <Badge variant="violet">
+                  {series.posts.length} {series.posts.length === 1 ? 'part' : 'parts'}
+                </Badge>
+                <span class="mono series-card__date">
+                  Updated {formatDateReadable(series.latestDate)}
+                </span>
+              </div>
+
+              <h2 class="series-card__title">
+                <a href={`/series/${series.slug}`}>{series.title}</a>
+              </h2>
+
+              <ol class="series-card__list">
+                {series.posts.map((post, idx) => (
+                  <li class="series-card__item">
+                    <span class="mono series-card__num">
+                      {String(post.data.seriesOrder ?? idx + 1).padStart(2, '0')}
+                    </span>
+                    <a href={`/posts/${post.id}`} class="series-card__post-link">
+                      {post.data.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+
+              <div class="series-card__footer">
+                <Button href={`/series/${series.slug}`} variant="default" size="sm">
+                  Open Reading Path →
+                </Button>
+              </div>
+            </Surface>
+          ))}
+        </div>
+      ) : (
+        <EmptyState
+          title="No series yet"
+          message="Multi-part notebooks will appear here once related posts are grouped."
+          actionLabel="Explore posts"
+          actionHref="/posts"
+        />
+      )
+    }
+  </div>
+</BaseLayout>
+
+<style>
+  .series-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .series-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: var(--space-6);
+  }
+
+  .series-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .series-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .series-card__date {
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+  }
+
+  .series-card__title {
+    font-size: var(--text-xl);
+    line-height: 1.25;
+  }
+
+  .series-card__title a:hover {
+    color: var(--accent-violet-text);
+  }
+
+  .series-card__list {
+    list-style: none;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-recessed);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--neu-recessed-sm);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1;
+  }
+
+  .series-card__item {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+  }
+
+  .series-card__num {
+    font-size: var(--text-xs);
+    color: var(--accent-yellow-text);
+    font-weight: 600;
+    flex-shrink: 0;
+  }
+
+  .series-card__post-link {
+    color: var(--text-secondary);
+    transition: color var(--duration-fast) var(--ease-out);
+  }
+
+  .series-card__post-link:hover {
+    color: var(--text-primary);
+  }
+
+  .series-card__footer {
+    display: flex;
+    justify-content: flex-end;
+  }
+</style>

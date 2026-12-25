@@ -1,0 +1,67 @@
+---
+import Badge from '@/components/ui/Badge.astro';
+import Icon from '@/components/ui/Icon.astro';
+import { TRACKS } from '@/config/tracks';
+import { formatDateMono } from '@/utils/format';
+import type { SeriesSummary } from '@/utils/posts';
+
+export interface Props {
+  seriesList: SeriesSummary[];
+  class?: string;
+}
+
+const { seriesList, class: className } = Astro.props;
+---
+
+{seriesList.length > 0 && (
+  <div class:list={['series-strip', className]}>
+    {seriesList.map((series) => {
+      const previewPosts = series.posts.slice(0, 3);
+      const remaining = Math.max(0, series.posts.length - previewPosts.length);
+      const primaryTrack = series.posts[0]?.data.track;
+      const trackDef = primaryTrack ? TRACKS[primaryTrack] : undefined;
+
+      return (
+        <article class="series-card surface-raised surface-raised--interactive surface-spotlight" data-reveal>
+          <div class="series-card__top">
+            <div class="series-card__badges">
+              <Badge variant="violet">
+                <Icon name="layers" size={12} />
+                <span>{series.posts.length} {series.posts.length === 1 ? 'part' : 'parts'}</span>
+              </Badge>
+              {trackDef && (
+                <Badge variant="track" track={trackDef.id}>
+                  <Icon name={trackDef.icon} size={12} />
+                  <span>{trackDef.shortLabel}</span>
+                </Badge>
+              )}
+            </div>
+            <time class="series-card__date mono" datetime={series.latestDate.toISOString()}>
+              {formatDateMono(series.latestDate)}
+            </time>
+          </div>
+
+          <h3 class="series-card__title">
+            <a href={`/series/${series.slug}/`} class="series-card__link">
+              {series.title}
+            </a>
+          </h3>
+
+          <ol class="series-card__list">
+            {previewPosts.map((post, idx) => (
+              <li class="series-card__item">
+                <span class="series-card__num mono">{String(post.data.seriesOrder ?? idx + 1).padStart(2, '0')}</span>
+                <span class="series-card__item-title">{post.data.title}</span>
+              </li>
+            ))}
+          </ol>
+
+          <div class="series-card__footer mono">
+            <span>{remaining > 0 ? `+${remaining} more in series` : 'Open series notebook'}</span>
+            <Icon name="arrow-right" size={14} />
+          </div>
+        </article>
+      );
+    })}
+  </div>
+)}

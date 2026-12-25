@@ -1,0 +1,248 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import PostCard from '@/components/ui/PostCard.astro';
+import TrackFilterBar from '@/components/ui/TrackFilterBar.astro';
+import EmptyState from '@/components/ui/EmptyState.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Button from '@/components/ui/Button.astro';
+import { getPublishedPosts, getTrackCounts, getAllTags } from '@/utils/posts';
+
+const posts = await getPublishedPosts();
+const counts = await getTrackCounts();
+const tags = await getAllTags();
+---
+
+<BaseLayout
+  title="Archive"
+  description="Complete chronological archive of research notes, guides, builds, workflows, and snippets from Maryam Lab."
+>
+  <div class="container archive-page">
+    <header class="archive-header">
+      <div class="archive-header__top">
+        <SectionHeading
+          index="LOG"
+          title="Lab Archive"
+          subtitle={`${posts.length} published ${posts.length === 1 ? 'note' : 'notes'} sorted chronologically by manual bench date.`}
+        />
+        <Button href="/rss.xml" variant="recessed" size="sm">
+          <Icon name="rss" size={14} />
+          <span>Global RSS</span>
+        </Button>
+      </div>
+    </header>
+
+    <section class="archive-controls" aria-label="Filter posts">
+      <div class="archive-controls__tracks" data-archive-track-bar>
+        <TrackFilterBar
+          counts={counts}
+          totalCount={posts.length}
+          activeTrack="all"
+          mode="client"
+          targetSelector="#archive-post-feed"
+        />
+      </div>
+
+      {
+        tags.length > 0 && (
+          <div class="archive-controls__tags" role="group" aria-label="Filter by tag">
+            <span class="mono archive-controls__label">Tags:</span>
+            <button
+              type="button"
+              class="badge badge--tag archive-tag-btn is-selected"
+              data-tag-filter="all"
+              aria-pressed="true"
+            >
+              #all
+            </button>
+            {tags.map(({ tag, count }) => (
+              <button
+                type="button"
+                class="badge badge--tag archive-tag-btn"
+                data-tag-filter={tag}
+                aria-pressed="false"
+              >
+                #{tag}
+                <span class="archive-tag-btn__count">{count}</span>
+              </button>
+            ))}
+          </div>
+        )
+      }
+    </section>
+
+    <section aria-label="Post list">
+      <div id="archive-post-feed" class="archive-feed" data-stagger="45">
+        {
+          posts.map((post) => (
+            <div
+              class="archive-entry"
+              data-entry-track={post.data.track}
+              data-entry-tags={post.data.tags.map((t) => t.toLowerCase()).join(',')}
+            >
+              <PostCard post={post} variant="row" />
+            </div>
+          ))
+        }
+
+        <div class="archive-empty-slot" data-filter-empty hidden>
+          <EmptyState
+            title="No matching lab logs"
+            message="No notes match that combination of track and tag yet. Reset filters to see the full bench."
+            actionLabel="View all tracks"
+            actionHref="/tracks"
+          />
+        </div>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  function initArchiveFilters() {
+    const feed = document.getElementById('archive-post-feed');
+    if (!feed || feed.dataset.archiveBound === 'true') return;
+    feed.dataset.archiveBound = 'true';
+
+    const entries = Array.from(feed.querySelectorAll<HTMLElement>('.archive-entry'));
+    const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tag-filter]'));
+    const emptySlot = feed.querySelector<HTMLElement>('[data-filter-empty]');
+    const trackBar = document.querySelector<HTMLElement>('[data-archive-track-bar]');
+
+    let activeTag = 'all';
+
+    const syncVisibility = () => {
+      let visibleCount = 0;
+
+      for (const entry of entries) {
+        const innerTrackEl = entry.querySelector<HTMLElement>('[data-track]');
+        const trackHidden = innerTrackEl
+          ? innerTrackEl.hidden || innerTrackEl.style.display === 'none'
+          : false;
+
+        const tags = (entry.dataset.entryTags ?? '').split(',').filter(Boolean);
+        const tagMatches = activeTag === 'all' || tags.includes(activeTag);
+
+        const shouldHide = trackHidden || !tagMatches;
+        entry.classList.toggle('is-filtered-out', shouldHide);
+        entry.classList.remove('is-filter-entering');
+
+        if (!shouldHide) {
+          entry.style.setProperty('--filter-delay', `${Math.min(visibleCount * 35, 210)}ms`);
+          void entry.offsetWidth;
+          entry.classList.add('is-filter-entering');
+          visibleCount += 1;
+        }
+      }
+
+      if (emptySlot) {
+        emptySlot.hidden = visibleCount > 0;
+      }
+    };
+
+    for (const btn of tagButtons) {
+      btn.addEventListener('click', () => {
+        activeTag = btn.dataset.tagFilter ?? 'all';
+        for (const other of tagButtons) {
+          const isSelected = other === btn;
+          other.classList.toggle('is-selected', isSelected);
+          other.setAttribute('aria-pressed', String(isSelected));
+        }
+        syncVisibility();
+      });
+    }
+
+    if (trackBar) {
+      trackBar.addEventListener('click', () => {
+        queueMicrotask(syncVisibility);
+      });
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const urlTag = params.get('tag')?.toLowerCase();
+    if (urlTag) {
+      const matchedBtn = tagButtons.find((b) => b.dataset.tagFilter === urlTag);
+      if (matchedBtn) {
+        matchedBtn.click();
+        return;
+      }
+    }
+
+    syncVisibility();
+  }
+
+  initArchiveFilters();
+  document.addEventListener('astro:page-load', initArchiveFilters);
+</script>
+
+<style>
+  .archive-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .archive-header {
+    margin-bottom: var(--space-6);
+  }
+
+  .archive-header__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .archive-controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin-bottom: var(--space-6);
+  }
+
+  .archive-controls__tags {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .archive-controls__label {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin-right: var(--space-1);
+  }
+
+  .archive-tag-btn {
+    cursor: pointer;
+    transition:
+      transform 300ms var(--ease-tactile),
+      color var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) var(--ease-out),
+      border-color var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) var(--ease-out);
+  }
+
+  .archive-tag-btn.is-selected {
+    color: var(--accent-yellow-text);
+    background-color: var(--accent-yellow-soft);
+    border-color: var(--accent-yellow-border);
+    box-shadow: var(--neu-micro);
+  }
+
+  .archive-tag-btn__count {
+    opacity: 0.65;
+  }
+
+  .archive-feed {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .archive-entry.is-filtered-out,
+  .archive-empty-slot[hidden] {
+    display: none;
+  }
+</style>

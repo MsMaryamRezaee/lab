@@ -1,0 +1,166 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Surface from '@/components/ui/Surface.astro';
+import Badge from '@/components/ui/Badge.astro';
+import Button from '@/components/ui/Button.astro';
+import Icon from '@/components/ui/Icon.astro';
+import SectionHeading from '@/components/ui/SectionHeading.astro';
+import PostCard from '@/components/ui/PostCard.astro';
+import { TRACK_LIST } from '@/config/tracks';
+import { getPublishedPosts } from '@/utils/posts';
+
+const allPosts = await getPublishedPosts();
+
+const trackSections = TRACK_LIST.map((track) => {
+  const posts = allPosts.filter((p) => p.data.track === track.id);
+  return {
+    track,
+    posts,
+    recent: posts.slice(0, 2),
+  };
+});
+---
+
+<BaseLayout
+  title="Tracks"
+  description="Browse all five tracks in Maryam Lab — Research, Guides, Builds, Workflows, and Snippets — each with its own RSS feed."
+>
+  <div class="container tracks-page">
+    <SectionHeading
+      index="TRK"
+      title="Lab Tracks"
+      subtitle="Five dedicated shelves so formal research dissections and 2 a.m. desk builds never collide."
+      actionLabel="All posts"
+      actionHref="/posts"
+    />
+
+    <div class="tracks-grid" data-stagger="65">
+      {
+        trackSections.map(({ track, posts, recent }) => (
+          <Surface as="section" variant="raised" padding="lg" class="track-card" data-reveal>
+            <div class="track-card__header">
+              <div class="track-card__identity">
+                <Badge variant="track" track={track.id}>
+                  <Icon name={track.icon} size={14} />
+                  <span>{track.label}</span>
+                </Badge>
+                <span class="mono track-card__subtitle">{track.subtitle}</span>
+              </div>
+
+              <div class="track-card__meta">
+                <Badge variant="default">
+                  {posts.length} {posts.length === 1 ? 'log' : 'logs'}
+                </Badge>
+                <a
+                  href={`/tracks/${track.id}/rss.xml`}
+                  class="badge badge--tag track-card__rss"
+                  aria-label={`RSS feed for ${track.label} track`}
+                >
+                  <Icon name="rss" size={12} />
+                  <span>RSS</span>
+                </a>
+              </div>
+            </div>
+
+            <p class="track-card__desc">{track.description}</p>
+
+            {recent.length > 0 ? (
+              <div class="track-card__previews">
+                {recent.map((post) => (
+                  <PostCard post={post} variant="compact" />
+                ))}
+              </div>
+            ) : (
+              <div class="track-card__empty surface-recessed">
+                <span class="mono">Shelf labeled & ready — first log coming soon.</span>
+              </div>
+            )}
+
+            <div class="track-card__footer">
+              <Button href={`/tracks/${track.id}`} variant="default" size="sm">
+                Open {track.label} →
+              </Button>
+            </div>
+          </Surface>
+        ))
+      }
+    </div>
+  </div>
+</BaseLayout>
+
+<style>
+  .tracks-page {
+    padding-block: var(--space-8) var(--space-16);
+  }
+
+  .tracks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: var(--space-6);
+  }
+
+  .track-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .track-card__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .track-card__identity {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .track-card__subtitle {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .track-card__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .track-card__desc {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .track-card__previews {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1;
+  }
+
+  .track-card__empty {
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+    color: var(--text-muted);
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+
+  .track-card__footer {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    justify-content: flex-end;
+  }
+</style>

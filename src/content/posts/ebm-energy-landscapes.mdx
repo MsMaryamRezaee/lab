@@ -1,0 +1,142 @@
+---
+title: "Reading Energy Landscapes Inside LLMs Without Losing Your Mind"
+description: "Why treating logits as unnormalized negative energies unlocks sharper OOD detection, cleaner calibration, and a surprisingly intuitive view of how transformers score plausibility."
+pubDate: 2025-11-14
+updatedDate: 2026-12-10
+originalNote: "Originally scribbled in my 2025 thesis research logs; cleaned up and migrated to the Lab."
+track: "research"
+tags: ["ai", "interpretability", "ebm", "pytorch"]
+series: "ebm-field-notes"
+seriesTitle: "Energy-Based LLM Interpretability"
+seriesOrder: 1
+featured: true
+featuredOrder: 1
+maturity: "field-tested"
+labId: "EXP-001"
+bibKey: "rezaee2025_ebm_energy_landscapes"
+---
+
+import { Callout, Accordion, Sidenote, EnergyDemo } from '@/components/mdx';
+
+Most days, we treat a language model's final linear head as a boring probability dispenser: multiply hidden state $h_t$ by $W_{\text{vocab}}$, push it through softmax, sample a token, and move on with our lives.
+
+That works right up until the model confidently hallucinates a nonexistent theorem citation at temperature $T = 0.2$.<Sidenote id="sn-softmax" label="1">Softmax is famously terrible at saying "I have no idea" because dividing by $\sum_j \exp(z_j)$ forces every row to sum to $1$, even when every single candidate token is wildly implausible.</Sidenote> Softmax normalizes away the **absolute scale** of the logits—and hiding inside that discarded scalar is an Energy-Based Model (EBM) waiting to tell us how surprised the network actually is.
+
+## 1. The Boltzmann View of a Classifier (and an LLM Head)
+
+In statistical physics and energy-based learning, we assign every configuration $x$ a scalar **energy** $E_\theta(x) \in \mathbb{R}$. Lower energy means a more compatible, higher-probability state; higher energy means "wait, this does not belong on the manifold."
+
+Given an energy function $E_\theta(x)$ and inverse temperature $\beta = 1 / T$, the Boltzmann (Gibbs) distribution maps energies to probabilities:
+
+$$
+p_\theta(x) = \frac{\exp\!\left(-\beta E_\theta(x)\right)}{Z_\theta(\beta)}, \qquad Z_\theta(\beta) = \int \exp\!\left(-\beta E_\theta(x')\right) dx'
+$$
+
+For an autoregressive LLM producing logits $f_\theta(x) \in \mathbb{R}^{|V|}$ over vocabulary $V$, the marginal **free energy** of the prompt prefix $x$ falls right out of the log-sum-exp of the logits:
+
+$$
+E_\theta(x) = -T \log \sum_{y \in V} \exp\!\left(\frac{f_\theta(x)_y}{T}\right)
+$$
+
+<Callout type="math" title="Why the minus sign matters">
+  High logit magnitude across plausible continuations drives $E_\theta(x)$ **down** (deep valley on the landscape). When an input drifts out of distribution, the network stops lighting up strong token hypotheses and $E_\theta(x)$ climbs toward a flat, high-energy plateau.
+</Callout>
+
+### Poke the Landscape Yourself
+
+Before touching a single gradient update, play with the temperature and barrier controls below. Watch how lowering $T$ sharpens probability mass into the lowest energy basin while raising $T$ flattens the distribution into near-uniform uncertainty.
+
+<EnergyDemo title="Interactive 1D Boltzmann Energy Landscape" />
+
+## 2. How Contrastive Divergence Shapes the Valley
+
+If you want a dedicated EBM probe $E_\phi(h_t)$ sitting on top of frozen transformer hidden states—say, to separate faithful chain-of-thought steps from subtle shortcut reasoning—you cannot compute $\nabla_\phi \log Z_\phi$ analytically because the partition function integrates over the entire representation space.
+
+Instead, we differentiate the log-likelihood directly and notice the partition function turns into an expectation over model samples:
+
+$$
+\nabla_\phi \left( -\log p_\phi(x^+) \right) = \nabla_\phi E_\phi(x^+) - \mathbb{E}_{x^- \sim p_\phi}\!\left[\nabla_\phi E_\phi(x^-)\right]
+$$
+
+In plain English: **push down** the energy of real in-distribution states $x^+$, and **pull up** the energy of hallucinated negative states $x^-$ drawn via short-run Langevin dynamics (Contrastive Divergence, CD-$k$).<Sidenote id="sn-cd" label="2">Geoffrey Hinton introduced Contrastive Divergence in 2002 so we would not have to wait for Markov chains to mix until the heat death of the universe. Running $k \in [10, 40]$ Langevin steps from a replay buffer gets remarkably far in practice.</Sidenote>
+
+```mermaid
+flowchart LR
+  Data["Positive Hidden States x+"] --> EPos["Compute E(x+)"]
+  Buf["Replay Buffer + Noise"] --> SGLD["k-Step Langevin Sampling"]
+  SGLD --> ENeg["Compute E(x-)"]
+  EPos --> Loss["CD-k Loss: E(x+) - E(x-) + L2 Reg"]
+  ENeg --> Loss
+  Loss --> Step["Optimizer Step on Probe"]
+  SGLD -. "Refresh 95% Buffer" .-> Buf
+```
+
+<Accordion title="Rabbit Hole: Full CD-k Gradient Derivation" badge="Math Proof">
+
+Start with the negative log-likelihood of a single positive example $x^+$ under $p_\phi(x) = Z_\phi^{-1} \exp(-E_\phi(x))$:
+
+$$
+\mathcal{L}(\phi) = -\log p_\phi(x^+) = E_\phi(x^+) + \log Z_\phi
+$$
+
+Taking the gradient with respect to $\phi$:
+
+$$
+\nabla_\phi \mathcal{L}(\phi) = \nabla_\phi E_\phi(x^+) + \frac{1}{Z_\phi} \nabla_\phi \int \exp(-E_\phi(x))\, dx
+$$
+
+Bring the gradient inside the integral (assuming standard dominated convergence conditions) and apply the chain rule:
+
+$$
+\nabla_\phi \mathcal{L}(\phi) = \nabla_\phi E_\phi(x^+) - \int \frac{\exp(-E_\phi(x))}{Z_\phi} \nabla_\phi E_\phi(x)\, dx = \nabla_\phi E_\phi(x^+) - \mathbb{E}_{x \sim p_\phi}\!\left[\nabla_\phi E_\phi(x)\right]
+$$
+
+In **CD-$k$**, we approximate the intractable second expectation by initializing a Langevin chain $x_0^-$ from either data or a persistent replay buffer and iterating for $k$ steps:
+
+$$
+x_{t+1}^- = x_t^- - \frac{\eta}{2} \nabla_x E_\phi(x_t^-) + \sqrt{\eta}\,\epsilon_t, \qquad \epsilon_t \sim \mathcal{N}(0, I)
+$$
+
+Stop gradients through the sampling trajectory itself (`x_neg.detach()`) before evaluating $\mathcal{L}_{\text{CD}} = E_\phi(x^+) - E_\phi(x_k^-) + \alpha \big(E_\phi(x^+)^2 + E_\phi(x_k^-)^2\big)$.
+
+</Accordion>
+
+## 3. The PyTorch Loop (and the Bug That Ate My Weekend)
+
+On paper, CD-$k$ is six lines of PyTorch. On an actual GPU at 1:30 a.m., forgetting to regularize the energy magnitude sends $E_\phi(x^+) \to -10^6$ and $E_\phi(x^-) \to +10^6$ until your loss turns into a festive wall of `NaN`s.
+
+Here is the minimal training step I ended up keeping—notice the highlighted Langevin clamping and the quadratic energy anchor diff lines:
+
+```python title="contrastive_divergence.py" {5,6}
+import torch
+
+def cd_training_step(energy_net, x_pos, x_neg_init, steps=20, step_size=0.05, alpha=1e-2):
+    x_neg = x_neg_init.clone().detach().requires_grad_(True)
+    for _ in range(steps):
+        e_neg = energy_net(x_neg).sum()
+        grad_x = torch.autograd.grad(e_neg, x_neg, create_graph=False)[0]
+        noise = torch.randn_like(x_neg) * (step_size ** 0.5)
+        x_neg = (x_neg - 0.5 * step_size * grad_x.clamp(-0.05, 0.05) + noise).detach().requires_grad_(True)
+
+    e_pos = energy_net(x_pos)
+    e_neg_final = energy_net(x_neg.detach())
+
+    loss = e_pos.mean() - e_neg_final.mean() # [!code --]
+    reg = alpha * (e_pos.pow(2).mean() + e_neg_final.pow(2).mean()) # [!code ++]
+    loss = (e_pos.mean() - e_neg_final.mean()) + reg # [!code ++]
+    return loss, x_neg.detach()
+```
+
+<Callout type="gotcha" title="Watch your LayerNorm / BatchNorm during Langevin sampling">
+  Never put `BatchNorm` inside an EBM probe. Because `x_neg` is perturbed sequentially across Langevin steps, batch statistics couple every sample in the mini-batch and poison the energy gradient $\nabla_x E_\phi(x)$. Use `SiLU` + spectral normalization (or plain `LayerNorm`) instead.
+</Callout>
+
+## 4. What Actually Showed Up on Real Checkpoints
+
+Once the replay buffer stopped diverging, inspecting layer-wise free energy across a 7B instruction-tuned checkpoint surfaced three patterns I want to dissect in the next entries of this series:
+
+1. **Middle-layer valleys form early:** By layer 18 of 32, energy separation between in-distribution factual prompts and synthetic adversarial paraphrases is already sharper than at the final logit layer.
+2. **Calibration beats entropy on near-OOD:** Plain predictive entropy gets fooled when two wrong answers happen to fight for probability mass; raw free energy stays suspiciously flat.
+3. **Temperature tuning is non-negotiable:** Sweeping $T \in [0.5, 2.0]$ on a tiny 200-sample validation slice buys 4–7 AUROC points for free.
+
+Next up in **Energy-Based LLM Interpretability**: turning these probes into a lightweight hallucination warning gauge without adding noticeable decoding latency.
