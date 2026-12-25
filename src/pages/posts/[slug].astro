@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import * as mdxComponents from '@/components/mdx';
 import PostHeader from '@/components/post/PostHeader.astro';
 import SeriesNav from '@/components/post/SeriesNav.astro';
 import BibtexCard from '@/components/post/BibtexCard.astro';
@@ -62,7 +63,7 @@ const showBibtex = post.data.showBibtex ?? TRACKS[post.data.track].showBibtexByD
       {series && <SeriesNav series={series} currentSlug={post.id} />}
 
       <div class="prose">
-        <Content />
+        <Content components={mdxComponents} />
       </div>
 
       <div class="post-aftermatter">

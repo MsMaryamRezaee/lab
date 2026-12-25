@@ -54,19 +54,11 @@ draft: false                         # Set true to hide from production builds
 ---
 ```
 
-### Reusable MDX Lab Toolkit
-Import any toolkit component right inside an `.mdx` post:
-```mdx
-import {
-  Callout,
-  Accordion,
-  Sidenote,
-  Figure,
-  CompareSlider,
-  ResourceCard,
-  EnergyDemo,
-} from '@/components/mdx';
-```
+### Reusable MDX Lab Toolkit (Auto-Available — No Imports Needed)
+Both `.md` and `.mdx` posts support frontmatter, KaTeX math, dual-theme Shiki code blocks, Mermaid diagrams, and styled plain HTML elements (`<img>` with click-to-zoom lightbox, `<figure>`/`<figcaption>`, and `<details>`/`<summary>`).
+
+Inside `.mdx` posts, all Lab components from [`src/components/mdx`](src/components/mdx/index.ts) are injected automatically by [`src/pages/posts/[slug].astro`](src/pages/posts/[slug].astro) — no `import` line required:
+- `<Callout>`, `<Accordion>`, `<Sidenote>`, `<Figure>`, `<CompareSlider>`, `<ResourceCard>`, `<EnergyDemo>`
 - **Math:** Inline `$E_\theta(x)$` and display `$$...$$` compiled at build time via KaTeX.
 - **Code Blocks:** Supports `title="filename.py"`, line highlights `{3,5-7}`, `collapsed`, and diff comments (`# [!code ++]` / `# [!code --]`), rendered with your **Violet Night** theme in dark mode and **Lab Paper Light** in light mode.
 - **Mermaid Diagrams:** Use standard ` ```mermaid ` fences — automatically styled from your global CSS tokens and re-themed on Light/Dark switch (zero CDN).

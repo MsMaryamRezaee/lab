@@ -221,6 +221,42 @@ function initLightbox(): void {
       openLightbox(src, alt, caption, trigger);
     });
   });
+
+  document
+    .querySelectorAll<HTMLImageElement>(
+      '.prose img:not(.lab-figure__img):not(.compare-slider__img):not(.lab-lightbox__img)',
+    )
+    .forEach((img) => {
+      if (
+        img.dataset.lightboxBound === 'true' ||
+        img.hasAttribute('data-no-lightbox') ||
+        img.closest('a, [data-lightbox-src], [data-compare-slider]')
+      ) {
+        return;
+      }
+
+      img.dataset.lightboxBound = 'true';
+      img.setAttribute('role', 'button');
+      img.setAttribute('tabindex', '0');
+      const alt = img.alt ?? '';
+      img.setAttribute('aria-label', alt ? `Inspect image: ${alt}` : 'Inspect image');
+
+      const open = () => {
+        const src = img.currentSrc || img.getAttribute('src') || '';
+        if (!src) return;
+        const figcaption = img.closest('figure')?.querySelector('figcaption')?.textContent?.trim();
+        const caption = figcaption || img.title || '';
+        openLightbox(src, alt, caption, img);
+      };
+
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          open();
+        }
+      });
+    });
 }
 
 /* ==========================================================================
